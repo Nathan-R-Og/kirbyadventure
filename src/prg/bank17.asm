@@ -18,7 +18,7 @@ KST7C_StarRodLand:
     .word       L_17A91C                    ; 17A023/1CA9
 KST7D_StarRodIdle:
     MOV         $05E1,#$00                  ; 17A025/11E10500
-    ONTICK      $17A03F                     ; 17A029/083FA017
+    ONTICK      KirbyTick_StarRodIdle       ; 17A029/083FA017
     ASMCALL     $8015                       ; 17A02D/D01580 // Return 0 if MSB of $05E4 is set, otherwise return 1
     JEQ         L_17A03B                    ; 17A030/0A3BA0
     ASMCALL     $801F                       ; 17A033/D01F80 // Maybe set sloped pose? (first = regular, second = slope)
@@ -30,8 +30,71 @@ L_17A03B:
 L_17A03E:
     HALT                                    ; 17A03E/09
 
-; CODE OR DATA -- $17A03F .. KST7E_StarRodBeginWalk
-incbinRange "../split/prg/bank17.bin", $003F, $00BE
+;Tick callback for Kirby state $7D (star rod, idle)
+KirbyTick_StarRodIdle:
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_a055
+    ldx #$85                         ;Star rod, falling
+    jmp $8ce8 ; DoStateTransition
+B17_a055:
+    jsr $8b1a ; KirbyCheckDPadHorizontal
+    bcc B17_a05f
+    ldx #$7e                         ;Star rod, walking
+    jmp $8ce8 ; DoStateTransition
+B17_a05f:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_a069
+    ldx #$8b                         ;Star rod, climbing
+    jmp $8ce8 ; DoStateTransition
+B17_a069:
+    jsr $8b10 ; IsHoldingDown
+    bcc B17_a073
+    ldx #$89                         ;Star rod, crouching
+    jmp $8ce8 ; DoStateTransition
+B17_a073:
+    jsr $8ae8 ; HasJustPressedA
+    bcc B17_a07d
+    ldx #$83                         ;Star rod, jumping
+    jmp $8ce8 ; DoStateTransition
+B17_a07d:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_a087
+    ldx #$8c                         ;Star rod attack
+    jmp $8ce8 ; DoStateTransition
+B17_a087:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_a091
+    ldx #$00                         ;Entering door
+    jmp $8ce8 ; DoStateTransition
+B17_a091:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_a09b
+    ldx #$8d                         ;Star rod, begin flying
+    jmp $8ce8 ; DoStateTransition
+B17_a09b:
+    jsr $8a5d ; HasSlopeStateChanged
+    bcc B17_a0a5
+    ldx #$7d                         ;Star rod, idle
+    jmp $8ce8 ; DoStateTransition
+B17_a0a5:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_a0af
+    ldx #$01                         ;Discarding ability
+    jmp $8ce8 ; DoStateTransition
+B17_a0af:
+    jmp $805b ; KirbyFinalize
+B17_SetStarRodKirbyIdlePose:
+    jsr $8ffb ; SlopeStateToIndex
+    pha
+    asl a
+    adc #$00
+    sta OBJ_pose+1
+    pla
+    rts
 
 KST7E_StarRodBeginWalk:
     MOV         REG,$05F8                   ; 17A0BE/1CF805
@@ -148,8 +211,76 @@ L_17A15A:
     DEC2POSE    WAIT #3                     ; 17A15D/A3
     A_JMP       L_17A15A                    ; 17A15E/175AA1
 
-; CODE OR DATA -- $17A161 .. KST80_StarRodBeginDash
-incbinRange "../split/prg/bank17.bin", $0161, $01EC
+B17_a161:
+    jsr $8765 ; $8765
+    jsr $95cd ; SetKirbyPosition
+    jsr $8bfa ; $8bfa
+    bcc B17_a171
+    ldx #$7d
+    jmp $8ce8 ; DoStateTransition
+B17_a171:
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_a17b
+    ldx #$85
+    jmp $8ce8 ; DoStateTransition
+B17_a17b:
+    jsr $8a6c ; IsKirbyVelXZero
+    bcc B17_a185
+    ldx #$7d
+    jmp $8ce8 ; DoStateTransition
+B17_a185:
+    jsr $8a78 ; $8a78
+    bcc B17_a18f
+    ldx #$82
+    jmp $8ce8 ; DoStateTransition
+B17_a18f:
+    jsr $8a86 ; $8a86
+    bcc B17_a199
+    ldx #$80
+    jmp $8ce8 ; DoStateTransition
+B17_a199:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_a1a3
+    ldx #$8b
+    jmp $8ce8 ; DoStateTransition
+B17_a1a3:
+    jsr $8b10 ; IsHoldingDown
+    bcc B17_a1ad
+    ldx #$89
+    jmp $8ce8 ; DoStateTransition
+B17_a1ad:
+    jsr $8ae8 ; HasJustPressedA
+    bcc B17_a1b7
+    ldx #$83
+    jmp $8ce8 ; DoStateTransition
+B17_a1b7:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_a1c1
+    ldx #$8c
+    jmp $8ce8 ; DoStateTransition
+B17_a1c1:
+    jsr $8a5d ; HasSlopeStateChanged
+    bcc B17_a1cb
+    ldx #$7f
+    jmp $8ce8 ; DoStateTransition
+B17_a1cb:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_a1d5
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_a1d5:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_a1df
+    ldx #$8d
+    jmp $8ce8 ; DoStateTransition
+B17_a1df:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_a1e9
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_a1e9:
+    jmp $805b ; KirbyFinalize
+
 
 KST80_StarRodBeginDash:
     ASMCALL     $DE4B                       ; 17A1EC/D04BDE // Play sound effect
@@ -172,8 +303,71 @@ L_17A20D:
     ASMCALL     $9BAA                       ; 17A20D/D0AA9B
     A_JMP       L_17A0E5                    ; 17A210/17E5A0
 
-; CODE OR DATA -- $17A213 .. KST82_StarRodSkid
-incbinRange "../split/prg/bank17.bin", $0213, $0294
+B17_a213:
+    jsr $8781 ; $8781
+    jsr $95cd ; SetKirbyPosition
+    jsr $8bfa ; $8bfa
+    bcc B17_a223
+    ldx #$7d
+    jmp $8ce8 ; DoStateTransition
+B17_a223:
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_a22d
+    ldx #$85
+    jmp $8ce8 ; DoStateTransition
+B17_a22d:
+    jsr $8a78 ; $8a78
+    bcc B17_a237
+    ldx #$82
+    jmp $8ce8 ; DoStateTransition
+B17_a237:
+    jsr $8a4a ; $8a4a
+    bcc B17_a241
+    ldx #$7e
+    jmp $8ce8 ; DoStateTransition
+B17_a241:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_a24b
+    ldx #$8b
+    jmp $8ce8 ; DoStateTransition
+B17_a24b:
+    jsr $8b10 ; IsHoldingDown
+    bcc B17_a255
+    ldx #$89
+    jmp $8ce8 ; DoStateTransition
+B17_a255:
+    jsr $8ae8 ; HasJustPressedA
+    bcc B17_a25f
+    ldx #$83
+    jmp $8ce8 ; DoStateTransition
+B17_a25f:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_a269
+    ldx #$8c
+    jmp $8ce8 ; DoStateTransition
+B17_a269:
+    jsr $8a5d ; HasSlopeStateChanged
+    bcc B17_a273
+    ldx #$81
+    jmp $8ce8 ; DoStateTransition
+B17_a273:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_a27d
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_a27d:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_a287
+    ldx #$8d
+    jmp $8ce8 ; DoStateTransition
+B17_a287:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_a291
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_a291:
+    jmp $805b ; KirbyFinalize
+
 
 KST82_StarRodSkid:
     MOV         $05E1,#$03                  ; 17A294/11E10503
@@ -189,8 +383,36 @@ KST82_StarRodSkid:
     .byte       $00                         ; 17A2AA/00
     HALT                                    ; 17A2AB/09
 
-; CODE OR DATA -- $17A2AC .. KST83_StarRodJump
-incbinRange "../split/prg/bank17.bin", $02AC, $02E7
+B17_a2ac:
+    jsr $879d ; $879d
+    jsr $95cd ; SetKirbyPosition
+    jsr $8bfa ; $8bfa
+    bcc B17_a2bc
+    ldx #$7d
+    jmp $8ce8 ; DoStateTransition
+B17_a2bc:
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_a2c6
+    ldx #$85
+    jmp $8ce8 ; DoStateTransition
+B17_a2c6:
+    jsr $8a6c ; IsKirbyVelXZero
+    bcc B17_a2d0
+    ldx #$7d
+    jmp $8ce8 ; DoStateTransition
+B17_a2d0:
+    jsr $8ae8 ; HasJustPressedA
+    bcc B17_a2da
+    ldx #$83
+    jmp $8ce8 ; DoStateTransition
+B17_a2da:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_a2e4
+    ldx #$8c
+    jmp $8ce8 ; DoStateTransition
+B17_a2e4:
+    jmp $805b ; KirbyFinalize
+
 
 KST83_StarRodJump:
     MOV         $05E1,#$04                  ; 17A2E7/11E10504
@@ -210,8 +432,98 @@ L_17A308:
     ASMCALL     $884D                       ; 17A308/D04D88 // Zero Kirby's Y velocity
     HALT                                    ; 17A30B/09
 
-; CODE OR DATA -- $17A30C .. KST85_StarRodFall
-incbinRange "../split/prg/bank17.bin", $030C, $0405
+B17_a30c:
+    jsr $8a40 ; $8a40
+    bcc B17_a316
+    ldx #$84
+    jmp $8ce8 ; DoStateTransition
+B17_a316:
+    ldy #$0f
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $873e ; $873e
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8bd3 ; $8bd3
+    bcc B17_a334
+    ldx #$85
+    jmp $8ce8 ; DoStateTransition
+B17_a334:
+    jsr $8c61 ; $8c61
+    bcc B17_a33e
+    ldx #$85
+    jmp $8ce8 ; DoStateTransition
+B17_a33e:
+    jsr $8bab ; $8bab
+    bcc B17_a348
+    ldx #$7c
+    jmp $8ce8 ; DoStateTransition
+B17_a348:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_a352
+    ldx #$8b
+    jmp $8ce8 ; DoStateTransition
+B17_a352:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_a35c
+    ldx #$8c
+    jmp $8ce8 ; DoStateTransition
+B17_a35c:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_a366
+    ldx #$92
+    jmp $8ce8 ; DoStateTransition
+B17_a366:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_a370
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_a370:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_a37a
+    ldx #$8d
+    jmp $8ce8 ; DoStateTransition
+B17_a37a:
+    jsr $a383 ; $a383
+    jsr $a391 ; $a391
+    jmp $805b ; KirbyFinalize
+    
+B17_a383:
+    lda OBJ_var0+1
+    inc OBJ_var0+1
+    and #$07
+    asl a
+    adc #$44
+    jmp $8fcf ; $8fcf
+B17_a391:
+    lda OBJ_pose+1
+    sec
+    sbc #$44
+    tax
+    ldy $a3b6,x
+    beq B17_a3a5
+    lda $a3a6,x
+    ldx #$02
+    jmp $9c72 ; GetKirbyHitbox
+B17_a3a5:
+    rts 
+
+;a3a6
+.byte $C6,$C6,$CD,$D4,$DB,$E2,$E9,$F0
+.byte $F7,$FE,$F0,$E9,$E2,$DB,$D4,$CD
+;a3b6
+.byte $A3,$A3,$A3,$A3,$A3,$A3,$A3,$A3
+.byte $A3,$A3,$A3,$A3,$A3,$A3,$A3,$A3
+.byte $04,$00,$00,$F6,$FF,$0C,$08,$04
+.byte $08,$00,$F8,$FF,$0A,$0A,$04,$F8
+.byte $FF,$F8,$FF,$0A,$0A,$04,$0A,$00
+.byte $00,$00,$08,$0C,$04,$F6,$FF,$00
+.byte $00,$08,$0C,$04,$08,$00,$08,$00
+.byte $0A,$0A,$04,$F8,$FF,$08,$00,$0A
+.byte $0A,$04,$00,$00,$0A,$00,$0C,$08
+.byte $04,$00,$00,$0A,$00,$0C,$08
+
 
 KST85_StarRodFall:
     MOV         $05E1,#$05                  ; 17A405/11E10505
@@ -232,8 +544,62 @@ L_17A420:
 L_17A425:
     A_JMP       L_17A49C                    ; 17A425/179CA4
 
-; CODE OR DATA -- $17A428 .. $17A49C
-incbinRange "../split/prg/bank17.bin", $0428, $049C
+B17_a428:
+    ldy #$0f
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $873e ; $873e
+    jsr $95cd ; SetKirbyPosition
+    jsr $9034 ; $9034
+    jsr $8bab ; $8bab
+    bcc B17_a449
+    ldx #$7c
+    jmp $8ce8 ; DoStateTransition
+B17_a449:
+    jsr $8bd3 ; $8bd3
+    bcc B17_a453
+    ldx #$85
+    jmp $8ce8 ; DoStateTransition
+B17_a453:
+    jsr $88d5 ; $88d5
+    bcc B17_a45d
+    ldx #$85
+    jmp $8ce8 ; DoStateTransition
+B17_a45d:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_a467
+    ldx #$8b
+    jmp $8ce8 ; DoStateTransition
+B17_a467:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_a471
+    ldx #$8c
+    jmp $8ce8 ; DoStateTransition
+B17_a471:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_a47b
+    ldx #$92
+    jmp $8ce8 ; DoStateTransition
+B17_a47b:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_a485
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_a485:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_a48f
+    ldx #$8d
+    jmp $8ce8 ; DoStateTransition
+B17_a48f:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_a499
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_a499:
+    jmp $805b ; KirbyFinalize
+
 
 L_17A49C:
     MOV         $05E1,#$05                  ; 17A49C/11E10505
@@ -242,8 +608,67 @@ L_17A49C:
     SETPOSE     #$22                        ; 17A4A7/5022
     HALT                                    ; 17A4A9/09
 
-; CODE OR DATA -- $17A4AA .. KST86_StarRodLandHeadEnemy
-incbinRange "../split/prg/bank17.bin", $04AA, $052B
+B17_a4aa:
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $873e ; $873e
+    jsr $95cd ; SetKirbyPosition
+    jsr $a51b ; $a51b
+    jsr $940e ; $940e
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8bab ; $8bab
+    bcc B17_a4cc
+    ldx #$87
+    jmp $8ce8 ; DoStateTransition
+B17_a4cc:
+    jsr $8bd3 ; $8bd3
+    bcc B17_a4d6
+    ldx #$85
+    jmp $8ce8 ; DoStateTransition
+B17_a4d6:
+    jsr $88ca ; HasLandedHeadFirstOnEnemy
+    bcc B17_a4e0
+    ldx #$86
+    jmp $8ce8 ; DoStateTransition
+B17_a4e0:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_a4ea
+    ldx #$8c
+    jmp $8ce8 ; DoStateTransition
+B17_a4ea:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_a4f4
+    ldx #$8b
+    jmp $8ce8 ; DoStateTransition
+B17_a4f4:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_a4fe
+    ldx #$8d
+    jmp $8ce8 ; DoStateTransition
+B17_a4fe:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_a508
+    ldx #$92
+    jmp $8ce8 ; DoStateTransition
+B17_a508:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_a512
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_a512:
+    jsr $a51b ; $a51b
+    jsr $9420 ; Kirby_DamageEnemyCollision
+    jmp $805b ; KirbyFinalize
+B17_a51b:
+    lda #$24
+    ldy #$a5
+    ldx #$02
+    jmp $9c72 ; GetKirbyHitbox
+
+; a524
+.byte $06,$00,$00,$00,$00,$04,$08
+
 
 KST86_StarRodLandHeadEnemy:
     ASMCALL     $885C                       ; 17A52B/D05C88 // Set Kirby's Y velocity
@@ -252,8 +677,62 @@ KST86_StarRodLandHeadEnemy:
     SETPOSE     #$22                        ; 17A534/5022
     HALT                                    ; 17A536/09
 
-; CODE OR DATA -- $17A537 .. KST87_StarRodLandHead
-incbinRange "../split/prg/bank17.bin", $0537, $05AB
+B17_a537:
+    ldy #$0f
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $873e ; $873e
+    jsr $95cd ; SetKirbyPosition
+    jsr $9034 ; $9034
+    jsr $8bab ; $8bab
+    bcc B17_a558
+    ldx #$7c
+    jmp $8ce8 ; DoStateTransition
+B17_a558:
+    jsr $8bd3 ; $8bd3
+    bcc B17_a562
+    ldx #$85
+    jmp $8ce8 ; DoStateTransition
+B17_a562:
+    jsr $88c1 ; IsKirbyNotFalling
+    bcc B17_a56c
+    ldx #$85
+    jmp $8ce8 ; DoStateTransition
+B17_a56c:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_a576
+    ldx #$8b
+    jmp $8ce8 ; DoStateTransition
+B17_a576:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_a580
+    ldx #$8c
+    jmp $8ce8 ; DoStateTransition
+B17_a580:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_a58a
+    ldx #$92
+    jmp $8ce8 ; DoStateTransition
+B17_a58a:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_a594
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_a594:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_a59e
+    ldx #$8d
+    jmp $8ce8 ; DoStateTransition
+B17_a59e:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_a5a8
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_a5a8:
+    jmp $805b ; KirbyFinalize
+
 
 KST87_StarRodLandHead:
     MOV         $05E1,#$05                  ; 17A5AB/11E10505
@@ -272,8 +751,28 @@ KST87_StarRodLandHead:
     .word       $FD40                       ; 17A5C9/40FD
     HALT                                    ; 17A5CB/09
 
-; CODE OR DATA -- $17A5CC .. KST88_StarRodDropThrough
-incbinRange "../split/prg/bank17.bin", $05CC, $05F8
+B17_a5cc:
+    ldy #$10
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8bab ; $8bab
+    bcc B17_a5e1
+    ldx #$7c
+    jmp $8ce8 ; DoStateTransition
+B17_a5e1:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_a5eb
+    ldx #$8d
+    jmp $8ce8 ; DoStateTransition
+B17_a5eb:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_a5f5
+    ldx #$92
+    jmp $8ce8 ; DoStateTransition
+B17_a5f5:
+    jmp $805b ; KirbyFinalize
+
 
 KST88_StarRodDropThrough:
     MOV         $05E1,#$05                  ; 17A5F8/11E10505
@@ -283,8 +782,13 @@ KST88_StarRodDropThrough:
     WAIT        #16                         ; 17A604/0610
     A_JMP       KST7C_StarRodLand                    ; 17A606/1710A0
 
-; CODE OR DATA -- $17A609 .. KST89_StarRodCrouch
-incbinRange "../split/prg/bank17.bin", $0609, $0617
+B17_a609:
+    ldy #$0f
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jmp $805b ; KirbyFinalize
+
 
 KST89_StarRodCrouch:
     MOV         $05E1,#$06                  ; 17A617/11E10506
@@ -293,8 +797,41 @@ KST89_StarRodCrouch:
     ONTICK      $17A624                     ; 17A61F/0824A617
     HALT                                    ; 17A623/09
 
-; CODE OR DATA -- $17A624 .. KST8A_StarRodSlideAttack
-incbinRange "../split/prg/bank17.bin", $0624, $066C
+B17_a624:
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $9899 ; $9899
+    lda #$00
+    jsr $8597 ; $8597
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_a63f
+    ldx #$85
+    jmp $8ce8 ; DoStateTransition
+B17_a63f:
+    jsr $8ade ; IsPressingAB
+    bcc B17_a649
+    ldx #$8a
+    jmp $8ce8 ; DoStateTransition
+B17_a649:
+    jsr $8980 ; $8980
+    bcc B17_a653
+    ldx #$88
+    jmp $8ce8 ; DoStateTransition
+B17_a653:
+    jsr $8a36 ; IsNotHoldingDown
+    bcc B17_a65d
+    ldx #$7c
+    jmp $8ce8 ; DoStateTransition
+B17_a65d:
+    jsr $a663 ; $a663
+    jmp $805b ; KirbyFinalize
+B17_a663:
+    jsr $8ffb ; SlopeStateToIndex
+    asl a
+    adc #$24
+    jmp $8fe6 ; SetPoseWithFacing
+
 
 KST8A_StarRodSlideAttack:
     MOV         $05E1,#$07                  ; 17A66C/11E10507
@@ -314,8 +851,45 @@ L_17A688:
     INC2POSE                                ; 17A688/90
     HALT                                    ; 17A689/09
 
-; CODE OR DATA -- $17A68A .. KST8B_StarRodLadder
-incbinRange "../split/prg/bank17.bin", $068A, $06F5
+B17_a68a:
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $9899 ; $9899
+    lda #$00
+    jsr $8597 ; $8597
+    jsr $95cd ; SetKirbyPosition
+    jsr $a6bf ; $a6bf
+    jsr $9420 ; Kirby_DamageEnemyCollision
+    jsr $8bfa ; $8bfa
+    bcc B17_a6a8
+    ldx #$7d
+    jmp $8ce8 ; DoStateTransition
+B17_a6a8:
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_a6b2
+    ldx #$85
+    jmp $8ce8 ; DoStateTransition
+B17_a6b2:
+    jsr $8a23 ; IsDoneSliding
+    bcc B17_a6bc
+    ldx #$7d
+    jmp $8ce8 ; DoStateTransition
+B17_a6bc:
+    jmp $805b ; KirbyFinalize
+B17_a6bf:
+    lda OBJ_pose+1
+    sec
+    sbc #$2e
+    tax
+    lda $a6d1,x
+    ldy $a6d5,x
+    ldx #$02
+    jmp $9c72 ; GetKirbyHitbox
+;a6d1
+.byte $D9,$E0,$E7,$EE,$A6,$A6,$A6,$A6
+.byte $04,$FB,$FF,$08,$00,$0D,$0D,$04
+.byte $05,$00,$08,$00,$0D,$0D,$01,$06
+.byte $00,$05,$00,$04,$02,$01,$FA,$FF
+.byte $05,$00,$04,$02
 
 KST8B_StarRodLadder:
     MOV         $05E1,#$08                  ; 17A6F5/11E10508
@@ -326,8 +900,92 @@ KST8B_StarRodLadder:
     SETPOSE     #$7A                        ; 17A706/507A
     HALT                                    ; 17A708/09
 
-; CODE OR DATA -- $17A709 .. KST8C_StarRodAttack
-incbinRange "../split/prg/bank17.bin", $0709, $07C3
+B17_a709:
+    lda temp_pad1_hold
+    and #$08
+    beq B17_a74e
+    ldx OBJ_store_x_lo+1
+    lda OBJ_store_x_hi+1
+    sta temp_x_hi
+    lda OBJ_store_y_lo+1
+    clc
+    adc #$f9
+    tay
+    lda OBJ_store_y_hi+1
+    adc #$ff
+    sta temp_y_hi
+    jsr $ed9c ; GetTileFlagsAND1F
+    cmp #$02
+    beq B17_a75a
+    dec OBJ_var2+1
+    bpl B17_a744
+    dec OBJ_var3+1
+    bpl B17_a73b
+    lda #$03
+    sta OBJ_var3+1
+B17_a73b:
+    ldx OBJ_var3+1
+    lda $a7b1,x
+    sta OBJ_var2+1
+B17_a744:
+    ldx OBJ_var3+1
+    ldy $a7b5,x
+    ldx #$00
+    beq B17_a75e
+B17_a74e:
+    lda temp_pad1_hold
+    and #$04
+    beq B17_a75a
+    ldy #$7a
+    ldx #$01
+    bne B17_a75e
+B17_a75a:
+    ldx #$02
+    bne B17_a761
+B17_a75e:
+    sty OBJ_pose+1
+B17_a761:
+    txa
+    pha
+    lda $a7b9,x
+    sta kirby_vel_y+0
+    lda $a7bc,x
+    sta kirby_vel_y+1
+    jsr $95cd ; SetKirbyPosition
+    pla
+    cmp #$02
+    bcs B17_a7a8
+    tax
+    lda OBJ_store_y_lo+1
+    clc
+    adc $a7bf,x
+    tay
+    lda OBJ_store_y_hi+1
+    adc $a7c1,x
+    sta temp_y_hi
+    ldx OBJ_store_x_lo+1
+    lda OBJ_store_x_hi+1
+    sta temp_x_hi
+    jsr $ed9c ; GetTileFlagsAND1F
+    cmp #$01
+    beq B17_a7a8
+B17_a797:
+    lda #$17
+    sta script_bank
+    lda #$10
+    ldy #$a0
+    ldx #$01
+    jsr $cca7 ; OBJ_TryReplaceScriptPc
+    jmp $805b ; KirbyFinalize
+B17_a7a8:
+    lda temp_pad1_hold
+    and #$03
+    bne B17_a797
+    jmp $805b ; KirbyFinalize
+; a7b1
+.byte $04,$0A,$04,$0A,$79,$78,$79,$77
+.byte $CD,$33,$00,$FE,$01,$00,$06,$07
+.byte $00,$00
 
 KST8C_StarRodAttack:
     MOV         $05E1,#$0C                  ; 17A7C3/11E1050C
@@ -368,8 +1026,62 @@ L_17A7ED:
 L_17A7EE:
     A_JMP       KST7C_StarRodLand                    ; 17A7EE/1710A0
 
-; CODE OR DATA -- $17A7F1 .. KST8D_StarRodHoverBegin
-incbinRange "../split/prg/bank17.bin", $07F1, $0892
+B17_a7f1:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_a7fb
+    ldx #$8c
+    jmp $8ce8 ; DoStateTransition
+B17_a7fb:
+    jsr $872a ; KirbyAccelX
+    jsr $a827 ; $a827
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_a817
+    ldx #$92
+    jmp $8ce8 ; DoStateTransition
+B17_a817:
+    jsr $89e6 ; HasJustLeftWater
+    bcc B17_a821
+    ldx #$96
+    jmp $8ce8 ; DoStateTransition
+B17_a821:
+    jsr $a836 ; $a836
+    jmp $805b ; KirbyFinalize
+B17_a827:
+    ldx kirby_underwater_flag
+    beq B17_a82e
+    ldx #$01
+B17_a82e:
+    ldy $a834,x
+    jmp $87ba ; MAYBE_KirbyGravity
+;a834
+.byte $0F,$02
+B17_a836:
+    lda OBJ_pose+1
+    sec
+    sbc #$32
+    tax
+    ldy $a85d,x
+    beq B17_a84a
+    lda $a84b,x
+    ldx #$07
+    jmp $9c72 ; GetKirbyHitbox
+B17_a84a:
+    rts
+;a84b
+.byte $00,$00,$6F,$6F,$76,$7D,$84,$8B
+.byte $8B,$84,$7D,$76,$00,$00,$00,$00
+.byte $00,$00,$00,$00,$A8,$A8,$A8,$A8
+.byte $A8,$A8,$A8,$A8,$A8,$A8,$00,$00
+.byte $00,$00,$00,$00,$04,$00,$00,$F6
+.byte $FF,$04,$04,$04,$08,$00,$F8,$FF
+.byte $04,$04,$04,$F8,$FF,$F8,$FF,$04
+.byte $04,$04,$08,$00,$08,$00,$04,$04
+.byte $04,$F8,$FF,$08,$00,$04,$04
+
 
 KST8D_StarRodHoverBegin:
     ASMCALL     $DE4B                       ; 17A892/D04BDE // Play sound effect
@@ -385,8 +1097,23 @@ L_17A89E:
 L_17A89F:
     A_JMP       L_17A91C                    ; 17A89F/171CA9
 
-; CODE OR DATA -- $17A8A2 .. KST8E_StarRodHoverRise
-incbinRange "../split/prg/bank17.bin", $08A2, $08CA
+B17_a8a2:
+    jsr $88b0 ; $88b0
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $8758 ; $8758
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_a8c7
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_a8c7:
+    jmp $805b ; KirbyFinalize
+
 
 KST8E_StarRodHoverRise:
     MOV         $05E1,#$0D                  ; 17A8CA/11E1050D
@@ -398,8 +1125,34 @@ L_17A8D2:
     JNE         L_17A8D2                    ; 17A8D8/0BD2A8
     A_JMP       L_17A91C                    ; 17A8DB/171CA9
 
-; CODE OR DATA -- $17A8DE .. $17A91C
-incbinRange "../split/prg/bank17.bin", $08DE, $091C
+B17_a8de:
+    ldy #$08
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $8758 ; $8758
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_a905
+    ldx #$91
+    jmp $8ce8 ; DoStateTransition
+B17_a905:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_a90f
+    ldx #$8f
+    jmp $8ce8 ; DoStateTransition
+B17_a90f:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_a919
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_a919:
+    jmp $805b ; KirbyFinalize
+
 
 L_17A91C:
     MOV         $05E1,#$0D                  ; 17A91C/11E1050D
@@ -411,8 +1164,38 @@ L_17A924:
     WAIT        #20                         ; 17A929/0614
     A_JMP       L_17A924                    ; 17A92B/1724A9
 
-; CODE OR DATA -- $17A92E .. KST8F_StarRodHoverUnderwater
-incbinRange "../split/prg/bank17.bin", $092E, $0976
+B17_a92e:
+    ldy #$01
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $8758 ; $8758
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $894d ; IsHoldingUpOrA
+    bcc B17_a955
+    ldx #$8e
+    jmp $8ce8 ; DoStateTransition
+B17_a955:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_a95f
+    ldx #$91
+    jmp $8ce8 ; DoStateTransition
+B17_a95f:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_a969
+    ldx #$8f
+    jmp $8ce8 ; DoStateTransition
+B17_a969:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_a973
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_a973:
+    jmp $805b ; KirbyFinalize
 
 KST8F_StarRodHoverUnderwater:
     MOV         $05E1,#$0D                  ; 17A976/11E1050D
@@ -425,8 +1208,33 @@ KST90_StarRodHoverWaterSurface:
     ASMCALL     $9893                       ; 17A984/D09398 // Clear Kirby's underwater flag
     A_JMP       L_17A91C                    ; 17A987/171CA9
 
-; CODE OR DATA -- $17A98A .. KST91_StarRodHoverSpit
-incbinRange "../split/prg/bank17.bin", $098A, $09C8
+B17_a98a:
+    ldy #$0c
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $8758 ; $8758
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_a9b1
+    ldx #$91
+    jmp $8ce8 ; DoStateTransition
+B17_a9b1:
+    jsr $89e6 ; HasJustLeftWater
+    bcc B17_a9bb
+    ldx #$90
+    jmp $8ce8 ; DoStateTransition
+B17_a9bb:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_a9c5
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_a9c5:
+    jmp $805b ; KirbyFinalize
 
 KST91_StarRodHoverSpit:
     MOV         $05E1,#$0A                  ; 17A9C8/11E1050A
@@ -451,8 +1259,24 @@ L_17A9E2:
     JNE         KST8D_StarRodHoverBegin                    ; 17A9E5/0B92A8
     A_JMP       KST7C_StarRodLand                    ; 17A9E8/1710A0
 
-; CODE OR DATA -- $17A9EB .. KST92_StarRodWaterEnter
-incbinRange "../split/prg/bank17.bin", $09EB, $0A15
+B17_a9eb:
+    ldy #$01
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $8758 ; $8758
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_aa12
+    ldx #$92
+    jmp $8ce8 ; DoStateTransition
+B17_aa12:
+    jmp $805b ; KirbyFinalize
+
 
 KST92_StarRodWaterEnter:
     ASMCALL     $9883                       ; 17AA15/D08398 // Set swimming flag??
@@ -470,8 +1294,43 @@ KST93_StarRodWaterIdle:
     ASMCALL     $A0B2                       ; 17AA2E/D0B2A0 // Set Kirby's idle pose (star rod)
     HALT                                    ; 17AA31/09
 
-; CODE OR DATA -- $17AA32 .. KST94_StarRodWaterWalk
-incbinRange "../split/prg/bank17.bin", $0A32, $0A7D
+B17_aa32:
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_aa48
+    ldx #$95
+    jmp $8ce8 ; DoStateTransition
+B17_aa48:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_aa52
+    ldx #$8c
+    jmp $8ce8 ; DoStateTransition
+B17_aa52:
+    jsr $89f7 ; $89f7
+    bcc B17_aa5c
+    ldx #$95
+    jmp $8ce8 ; DoStateTransition
+B17_aa5c:
+    jsr $8b1a ; KirbyCheckDPadHorizontal
+    bcc B17_aa66
+    ldx #$94
+    jmp $8ce8 ; DoStateTransition
+B17_aa66:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_aa70
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_aa70:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_aa7a
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_aa7a:
+    jmp $805b ; KirbyFinalize
+
 
 KST94_StarRodWaterWalk:
     MOV         $05E1,#$01                  ; 17AA7D/11E10501
@@ -514,8 +1373,65 @@ L_17AAB8:
     .byte       $1C                         ; 17AABB/1C
     HALT                                    ; 17AABC/09
 
-; CODE OR DATA -- $17AABD .. KST95_StarRodWaterSwim
-incbinRange "../split/prg/bank17.bin", $0ABD, $0B33
+B17_aabd:
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $98c3 ; GetDirectionInX
+    jsr $9899 ; $9899
+    tya
+    clc
+    adc #$0e
+    tay
+    lda temp_pad1_hold
+    and BANKSELECT,x
+    jsr $8597 ; $8597
+    jsr $95cd ; SetKirbyPosition
+    jsr $8bfa ; $8bfa
+    bcc B17_aae0
+    ldx #$93
+    jmp $8ce8 ; DoStateTransition
+B17_aae0:
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_aaea
+    ldx #$95
+    jmp $8ce8 ; DoStateTransition
+B17_aaea:
+    jsr $8a6c ; IsKirbyVelXZero
+    bcc B17_aaf4
+    ldx #$93
+    jmp $8ce8 ; DoStateTransition
+B17_aaf4:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_aafe
+    ldx #$8c
+    jmp $8ce8 ; DoStateTransition
+B17_aafe:
+    jsr $89f7 ; $89f7
+    bcc B17_ab08
+    ldx #$95
+    jmp $8ce8 ; DoStateTransition
+B17_ab08:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_ab12
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_ab12:
+    jsr $8a5d ; HasSlopeStateChanged
+    bcc B17_ab1c
+    ldx #$94
+    jmp $8ce8 ; DoStateTransition
+B17_ab1c:
+    jsr $89e6 ; HasJustLeftWater
+    bcc B17_ab26
+    ldx #$96
+    jmp $8ce8 ; DoStateTransition
+B17_ab26:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_ab30
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_ab30:
+    jmp $805b ; KirbyFinalize
+
 
 KST95_StarRodWaterSwim:
     MOV         $05E1,#$05                  ; 17AB33/11E10505
@@ -553,8 +1469,47 @@ L_17AB5F:
     INC2POSE    WAIT #10                    ; 17AB67/9A
     A_JMP       L_17AB5F                    ; 17AB68/175FAB
 
-; CODE OR DATA -- $17AB6B .. KST96_StarRodWaterSurface
-incbinRange "../split/prg/bank17.bin", $0B6B, $0BC2
+B17_ab6b:
+    jsr $8883 ; $8883
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $874b ; $874b
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8bab ; $8bab
+    bcc B17_ab8a
+    ldx #$7c
+    jmp $8ce8 ; DoStateTransition
+B17_ab8a:
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_ab97
+    ldx #$8c
+    jmp $8ce8 ; DoStateTransition
+B17_ab97:
+    jsr $8a06 ; $8a06
+    bcc B17_aba1
+    ldx #$95
+    jmp $8ce8 ; DoStateTransition
+B17_aba1:
+    jsr $89e6 ; HasJustLeftWater
+    bcc B17_abab
+    ldx #$96
+    jmp $8ce8 ; DoStateTransition
+B17_abab:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_abb5
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_abb5:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_abbf
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_abbf:
+    jmp $805b ; KirbyFinalize
+
 
 KST96_StarRodWaterSurface:
     ASMCALL     $9893                       ; 17ABC2/D09398 // Clear Kirby's underwater flag
@@ -593,8 +1548,72 @@ L_17AC05:
     ASMCALL     $AC7C                       ; 17AC05/D07CAC // Set Kirby's idle pose (hammer)
     HALT                                    ; 17AC08/09
 
-; CODE OR DATA -- $17AC09 .. KST99_HammerBeginWalk
-incbinRange "../split/prg/bank17.bin", $0C09, $0C88
+;Tick callback for Kirby state $98 (hammer, idle)
+B17_KirbyTick_HammerIdle:
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_ac1f
+    ldx #$a0                         ;Hammer, falling
+    jmp $8ce8 ; DoStateTransition
+B17_ac1f:
+    jsr $8b1a ; KirbyCheckDPadHorizontal
+    bcc B17_ac29
+    ldx #$99                         ;Hammer, walking
+    jmp $8ce8 ; DoStateTransition
+B17_ac29:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_ac33
+    ldx #$a6                         ;Hammer, climbing
+    jmp $8ce8 ; DoStateTransition
+B17_ac33:
+    jsr $8b10 ; IsHoldingDown
+    bcc B17_ac3d
+    ldx #$a4                         ;Hammer, crouch
+    jmp $8ce8 ; DoStateTransition
+B17_ac3d:
+    jsr $8ae8 ; HasJustPressedA
+    bcc B17_ac47
+    ldx #$9e                         ;Hammer, jumping
+    jmp $8ce8 ; DoStateTransition
+B17_ac47:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_ac51
+    ldx #$a7                         ;Hammer attack
+    jmp $8ce8 ; DoStateTransition
+B17_ac51:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_ac5b
+    ldx #$00                         ;Entering door
+    jmp $8ce8 ; DoStateTransition
+B17_ac5b:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_ac65
+    ldx #$a9                         ;Hammer, start flying
+    jmp $8ce8 ; DoStateTransition
+B17_ac65:
+    jsr $8a5d ; HasSlopeStateChanged
+    bcc B17_ac6f
+    ldx #$98                         ;Hammer, idle
+    jmp $8ce8 ; DoStateTransition
+B17_ac6f:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_ac79
+    ldx #$01                         ;Discarding ability
+    jmp $8ce8 ; DoStateTransition
+B17_ac79:
+    jmp $805b ; KirbyFinalize
+B17_SetHammerKirbyIdlePose:
+    jsr $8ffb ; SlopeStateToIndex
+    pha
+    asl a
+    adc #$0e
+    sta OBJ_pose+1
+    pla
+    rts
+
 
 KST99_HammerBeginWalk:
     MOV         REG,$05F8                   ; 17AC88/1CF805
@@ -717,8 +1736,76 @@ L_17AD26:
     ADDPOSE     #-6, WAIT #3                ; 17AD29/63FA
     A_JMP       L_17AD26                    ; 17AD2B/1726AD
 
-; CODE OR DATA -- $17AD2E .. KST9B_HammerBeginDash
-incbinRange "../split/prg/bank17.bin", $0D2E, $0DB9
+B17_ad2e:
+    jsr $8765 ; $8765
+    jsr $95cd ; SetKirbyPosition
+    jsr $8bfa ; $8bfa
+    bcc B17_ad3e
+    ldx #$98
+    jmp $8ce8 ; DoStateTransition
+B17_ad3e:
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_ad48
+    ldx #$a0
+    jmp $8ce8 ; DoStateTransition
+B17_ad48:
+    jsr $8a6c ; IsKirbyVelXZero
+    bcc B17_ad52
+    ldx #$98
+    jmp $8ce8 ; DoStateTransition
+B17_ad52:
+    jsr $8a78 ; $8a78
+    bcc B17_ad5c
+    ldx #$9d
+    jmp $8ce8 ; DoStateTransition
+B17_ad5c:
+    jsr $8a86 ; $8a86
+    bcc B17_ad66
+    ldx #$9b
+    jmp $8ce8 ; DoStateTransition
+B17_ad66:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_ad70
+    ldx #$a6
+    jmp $8ce8 ; DoStateTransition
+B17_ad70:
+    jsr $8b10 ; IsHoldingDown
+    bcc B17_ad7a
+    ldx #$a4
+    jmp $8ce8 ; DoStateTransition
+B17_ad7a:
+    jsr $8ae8 ; HasJustPressedA
+    bcc B17_ad84
+    ldx #$9e
+    jmp $8ce8 ; DoStateTransition
+B17_ad84:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_ad8e
+    ldx #$a7
+    jmp $8ce8 ; DoStateTransition
+B17_ad8e:
+    jsr $8a5d ; HasSlopeStateChanged
+    bcc B17_ad98
+    ldx #$9a
+    jmp $8ce8 ; DoStateTransition
+B17_ad98:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_ada2
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_ada2:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_adac
+    ldx #$a9
+    jmp $8ce8 ; DoStateTransition
+B17_adac:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_adb6
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_adb6:
+    jmp $805b ; KirbyFinalize
+
 
 KST9B_HammerBeginDash:
     ASMCALL     $DE4B                       ; 17ADB9/D04BDE // Play sound effect
@@ -741,8 +1828,71 @@ L_17ADDA:
     ASMCALL     $9BAA                       ; 17ADDA/D0AA9B
     A_JMP       L_17ACAF                    ; 17ADDD/17AFAC
 
-; CODE OR DATA -- $17ADE0 .. KST9D_HammerSkid
-incbinRange "../split/prg/bank17.bin", $0DE0, $0E61
+B17_ade0:
+    jsr $8781 ; $8781
+    jsr $95cd ; SetKirbyPosition
+    jsr $8bfa ; $8bfa
+    bcc B17_adf0
+    ldx #$98
+    jmp $8ce8 ; DoStateTransition
+B17_adf0:
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_adfa
+    ldx #$a0
+    jmp $8ce8 ; DoStateTransition
+B17_adfa:
+    jsr $8a78 ; $8a78
+    bcc B17_ae04
+    ldx #$9d
+    jmp $8ce8 ; DoStateTransition
+B17_ae04:
+    jsr $8a4a ; $8a4a
+    bcc B17_ae0e
+    ldx #$99
+    jmp $8ce8 ; DoStateTransition
+B17_ae0e:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_ae18
+    ldx #$a6
+    jmp $8ce8 ; DoStateTransition
+B17_ae18:
+    jsr $8b10 ; IsHoldingDown
+    bcc B17_ae22
+    ldx #$a4
+    jmp $8ce8 ; DoStateTransition
+B17_ae22:
+    jsr $8ae8 ; HasJustPressedA
+    bcc B17_ae2c
+    ldx #$9e
+    jmp $8ce8 ; DoStateTransition
+B17_ae2c:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_ae36
+    ldx #$a7
+    jmp $8ce8 ; DoStateTransition
+B17_ae36:
+    jsr $8a5d ; HasSlopeStateChanged
+    bcc B17_ae40
+    ldx #$9c
+    jmp $8ce8 ; DoStateTransition
+B17_ae40:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_ae4a
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_ae4a:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_ae54
+    ldx #$a9
+    jmp $8ce8 ; DoStateTransition
+B17_ae54:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_ae5e
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_ae5e:
+    jmp $805b ; KirbyFinalize
+
 
 KST9D_HammerSkid:
     MOV         $05E1,#$03                  ; 17AE61/11E10503
@@ -758,8 +1908,36 @@ KST9D_HammerSkid:
     .byte       $00                         ; 17AE77/00
     HALT                                    ; 17AE78/09
 
-; CODE OR DATA -- $17AE79 .. KST9E_HammerJump
-incbinRange "../split/prg/bank17.bin", $0E79, $0EB4
+B17_ae79:
+    jsr $879d ; $879d
+    jsr $95cd ; SetKirbyPosition
+    jsr $8bfa ; $8bfa
+    bcc B17_ae89
+    ldx #$98
+    jmp $8ce8 ; DoStateTransition
+B17_ae89:
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_ae93
+    ldx #$a0
+    jmp $8ce8 ; DoStateTransition
+B17_ae93:
+    jsr $8a6c ; IsKirbyVelXZero
+    bcc B17_ae9d
+    ldx #$98
+    jmp $8ce8 ; DoStateTransition
+B17_ae9d:
+    jsr $8ae8 ; HasJustPressedA
+    bcc B17_aea7
+    ldx #$9e
+    jmp $8ce8 ; DoStateTransition
+B17_aea7:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_aeb1
+    ldx #$a7
+    jmp $8ce8 ; DoStateTransition
+B17_aeb1:
+    jmp $805b ; KirbyFinalize
+
 
 KST9E_HammerJump:
     MOV         $05E1,#$04                  ; 17AEB4/11E10504
@@ -780,8 +1958,52 @@ L_17AED4:
     MOV         VAR0,#$1D                   ; 17AED7/0D001D
     A_JMP       L_17AF40                    ; 17AEDA/1740AF
 
-; CODE OR DATA -- $17AEDD .. KSTA0_HammerFall
-incbinRange "../split/prg/bank17.bin", $0EDD, $0F3D
+B17_aedd:
+    jsr $8a40 ; $8a40
+    bcc B17_aee7
+    ldx #$9f
+    jmp $8ce8 ; DoStateTransition
+B17_aee7:
+    ldy #$00
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $873e ; $873e
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8bab ; $8bab
+    bcc B17_af08
+    ldx #$97
+    jmp $8ce8 ; DoStateTransition
+B17_af08:
+    jsr $8bd3 ; $8bd3
+    bcc B17_af12
+    ldx #$a0
+    jmp $8ce8 ; DoStateTransition
+B17_af12:
+    jsr $8c61 ; $8c61
+    bcc B17_af1c
+    ldx #$a0
+    jmp $8ce8 ; DoStateTransition
+B17_af1c:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_af26
+    ldx #$a6
+    jmp $8ce8 ; DoStateTransition
+B17_af26:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_af30
+    ldx #$a8
+    jmp $8ce8 ; DoStateTransition
+B17_af30:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_af3a
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_af3a:
+    jmp $805b ; KirbyFinalize
+
 
 KSTA0_HammerFall:
     MOV         VAR0,#$1C                   ; 17AF3D/0D001C
@@ -804,8 +2026,62 @@ L_17AF5B:
 L_17AF60:
     A_JMP       L_17AFD7                    ; 17AF60/17D7AF
 
-; CODE OR DATA -- $17AF63 .. $17AFD7
-incbinRange "../split/prg/bank17.bin", $0F63, $0FD7
+B17_af63:
+    ldy #$00
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $873e ; $873e
+    jsr $95cd ; SetKirbyPosition
+    jsr $9034 ; $9034
+    jsr $8bab ; $8bab
+    bcc B17_af84
+    ldx #$97
+    jmp $8ce8 ; DoStateTransition
+B17_af84:
+    jsr $8bd3 ; $8bd3
+    bcc B17_af8e
+    ldx #$a0
+    jmp $8ce8 ; DoStateTransition
+B17_af8e:
+    jsr $88d5 ; $88d5
+    bcc B17_af98
+    ldx #$a0
+    jmp $8ce8 ; DoStateTransition
+B17_af98:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_afa2
+    ldx #$a8
+    jmp $8ce8 ; DoStateTransition
+B17_afa2:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_afac
+    ldx #$a6
+    jmp $8ce8 ; DoStateTransition
+B17_afac:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_afb6
+    ldx #$ae
+    jmp $8ce8 ; DoStateTransition
+B17_afb6:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_afc0
+    ldx #$a9
+    jmp $8ce8 ; DoStateTransition
+B17_afc0:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_afca
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_afca:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_afd4
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_afd4:
+    jmp $805b ; KirbyFinalize
+
 
 L_17AFD7:
     MOV         $05E1,#$05                  ; 17AFD7/11E10505
@@ -814,8 +2090,65 @@ L_17AFD7:
     SETPOSE     #$34                        ; 17AFE2/5034
     HALT                                    ; 17AFE4/09
 
-; CODE OR DATA -- $17AFE5 .. KSTA1_HammerLandHeadEnemy
-incbinRange "../split/prg/bank17.bin", $0FE5, $1060
+B17_afe5:
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $873e ; $873e
+    jsr $95cd ; SetKirbyPosition
+    jsr $b050 ; $b050
+    jsr $940e ; $940e
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8bab ; $8bab
+    bcc B17_b007
+    ldx #$a2
+    jmp $8ce8 ; DoStateTransition
+B17_b007:
+    jsr $8bd3 ; $8bd3
+    bcc B17_b011
+    ldx #$a0
+    jmp $8ce8 ; DoStateTransition
+B17_b011:
+    jsr $88ca ; HasLandedHeadFirstOnEnemy
+    bcc B17_b01b
+    ldx #$a1
+    jmp $8ce8 ; DoStateTransition
+B17_b01b:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_b025
+    ldx #$a8
+    jmp $8ce8 ; DoStateTransition
+B17_b025:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_b02f
+    ldx #$a6
+    jmp $8ce8 ; DoStateTransition
+B17_b02f:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_b039
+    ldx #$a9
+    jmp $8ce8 ; DoStateTransition
+B17_b039:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_b043
+    ldx #$ae
+    jmp $8ce8 ; DoStateTransition
+B17_b043:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_b04d
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_b04d:
+    jmp $805b ; KirbyFinalize
+B17_b050:
+    lda #$59
+    ldy #$b0
+    ldx #$02
+    jmp $9c72 ; GetKirbyHitbox
+
+;b059
+.byte $06,$00,$00,$00,$00,$04,$08
+
 
 KSTA1_HammerLandHeadEnemy:
     ASMCALL     $885C                       ; 17B060/D05C88 // Set Kirby's Y velocity
@@ -824,8 +2157,62 @@ KSTA1_HammerLandHeadEnemy:
     SETPOSE     #$34                        ; 17B069/5034
     HALT                                    ; 17B06B/09
 
-; CODE OR DATA -- $17B06C .. KSTA2_HammerLandHead
-incbinRange "../split/prg/bank17.bin", $106C, $10E0
+B17_b06c:
+    ldy #$00
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $873e ; $873e
+    jsr $95cd ; SetKirbyPosition
+    jsr $9034 ; $9034
+    jsr $8bab ; $8bab
+    bcc B17_b08d
+    ldx #$97
+    jmp $8ce8 ; DoStateTransition
+B17_b08d:
+    jsr $8bd3 ; $8bd3
+    bcc B17_b097
+    ldx #$a0
+    jmp $8ce8 ; DoStateTransition
+B17_b097:
+    jsr $88c1 ; IsKirbyNotFalling
+    bcc B17_b0a1
+    ldx #$a0
+    jmp $8ce8 ; DoStateTransition
+B17_b0a1:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_b0ab
+    ldx #$a8
+    jmp $8ce8 ; DoStateTransition
+B17_b0ab:
+    jsr $8c7d ; WillGrabOntoLadder
+    bcc B17_b0b5
+    ldx #$a6
+    jmp $8ce8 ; DoStateTransition
+B17_b0b5:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_b0bf
+    ldx #$ae
+    jmp $8ce8 ; DoStateTransition
+B17_b0bf:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_b0c9
+    ldx #$a9
+    jmp $8ce8 ; DoStateTransition
+B17_b0c9:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_b0d3
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_b0d3:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_b0dd
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_b0dd:
+    jmp $805b ; KirbyFinalize
+
 
 KSTA2_HammerLandHead:
     MOV         $05E1,#$05                  ; 17B0E0/11E10505
@@ -844,8 +2231,27 @@ KSTA2_HammerLandHead:
     .word       $FD40                       ; 17B0FE/40FD
     HALT                                    ; 17B100/09
 
-; CODE OR DATA -- $17B101 .. KSTA3_HammerDropThrough
-incbinRange "../split/prg/bank17.bin", $1101, $112D
+B17_b101:
+    ldy #$0b
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8bab ; $8bab
+    bcc B17_b116
+    ldx #$97
+    jmp $8ce8 ; DoStateTransition
+B17_b116:
+    jsr $8b06 ; IsHoldingUp
+    bcc B17_b120
+    ldx #$a9
+    jmp $8ce8 ; DoStateTransition
+B17_b120:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_b12a
+    ldx #$ae
+    jmp $8ce8 ; DoStateTransition
+B17_b12a:
+    jmp $805b ; KirbyFinalize
 
 KSTA3_HammerDropThrough:
     MOV         $05E1,#$05                  ; 17B12D/11E10505
@@ -855,8 +2261,13 @@ KSTA3_HammerDropThrough:
     WAIT        #16                         ; 17B139/0610
     A_JMP       KST97_HammerLand                    ; 17B13B/17DAAB
 
-; CODE OR DATA -- $17B13E .. KSTA4_HammerCrouch
-incbinRange "../split/prg/bank17.bin", $113E, $114C
+B17_b13e:
+    ldy #$00
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jmp $805b ; KirbyFinalize
+
 
 KSTA4_HammerCrouch:
     MOV         $05E1,#$06                  ; 17B14C/11E10506
@@ -865,8 +2276,41 @@ KSTA4_HammerCrouch:
     ONTICK      $17B159                     ; 17B154/0859B117
     HALT                                    ; 17B158/09
 
-; CODE OR DATA -- $17B159 .. KSTA5_HammerSlideAttack
-incbinRange "../split/prg/bank17.bin", $1159, $11A1
+B17_b159:
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $9899 ; $9899
+    lda #$00
+    jsr $8597 ; $8597
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_b174
+    ldx #$a0
+    jmp $8ce8 ; DoStateTransition
+B17_b174:
+    jsr $8ade ; IsPressingAB
+    bcc B17_b17e
+    ldx #$a5
+    jmp $8ce8 ; DoStateTransition
+B17_b17e:
+    jsr $8980 ; $8980
+    bcc B17_b188
+    ldx #$a3
+    jmp $8ce8 ; DoStateTransition
+B17_b188:
+    jsr $8a36 ; IsNotHoldingDown
+    bcc B17_b192
+    ldx #$97
+    jmp $8ce8 ; DoStateTransition
+B17_b192:
+    jsr $b198 ; $b198
+    jmp $805b ; KirbyFinalize
+B17_b198:
+    jsr $8ffb ; SlopeStateToIndex
+    asl a
+    adc #$36
+    jmp $8fe6 ; SetPoseWithFacing
+
 
 KSTA5_HammerSlideAttack:
     MOV         $05E1,#$07                  ; 17B1A1/11E10507
@@ -886,8 +2330,45 @@ L_17B1BD:
     INC2POSE                                ; 17B1BD/90
     HALT                                    ; 17B1BE/09
 
-; CODE OR DATA -- $17B1BF .. KSTA6_HammerLadder
-incbinRange "../split/prg/bank17.bin", $11BF, $122A
+B17_b1bf:
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $9899 ; $9899
+    lda #$00
+    jsr $8597 ; $8597
+    jsr $95cd ; SetKirbyPosition
+    jsr $b1f4 ; $b1f4
+    jsr $9420 ; Kirby_DamageEnemyCollision
+    jsr $8bfa ; $8bfa
+    bcc B17_b1dd
+    ldx #$98
+    jmp $8ce8 ; DoStateTransition
+B17_b1dd:
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_b1e7
+    ldx #$a0
+    jmp $8ce8 ; DoStateTransition
+B17_b1e7:
+    jsr $8a23 ; IsDoneSliding
+    bcc B17_b1f1
+    ldx #$98
+    jmp $8ce8 ; DoStateTransition
+B17_b1f1:
+    jmp $805b ; KirbyFinalize
+B17_b1f4:
+    lda OBJ_pose+1
+    sec
+    sbc #$40
+    tax
+    lda $b206,x
+    ldy $b20a,x
+    ldx #$02
+    jmp $9c72 ; GetKirbyHitbox
+;b206
+.byte $0E,$15,$1C,$23,$B2,$B2,$B2,$B2
+.byte $04,$FD,$FF,$FC,$FF,$0B,$02,$04
+.byte $03,$00,$FC,$FF,$0B,$02,$01,$06
+.byte $00,$05,$00,$04,$02,$01,$FA,$FF
+.byte $05,$00,$04,$02
 
 KSTA6_HammerLadder:
     MOV         $05E1,#$08                  ; 17B22A/11E10508
@@ -898,8 +2379,94 @@ KSTA6_HammerLadder:
     SETPOSE     #$83                        ; 17B23B/5083
     HALT                                    ; 17B23D/09
 
-; CODE OR DATA -- $17B23E .. KSTA7_HammerAttack
-incbinRange "../split/prg/bank17.bin", $123E, $12F8
+B17_b23e:
+    lda temp_pad1_hold
+    and #$08
+    beq B17_b283
+    ldx OBJ_store_x_lo+1
+    lda OBJ_store_x_hi+1
+    sta temp_x_hi
+    lda OBJ_store_y_lo+1
+    clc
+    adc #$f9
+    tay
+    lda OBJ_store_y_hi+1
+    adc #$ff
+    sta temp_y_hi
+    jsr $ed9c ; GetTileFlagsAND1F
+    cmp #$02
+    beq B17_b28f
+    dec OBJ_var2+1
+    bpl B17_b279
+    dec OBJ_var3+1
+    bpl B17_b270
+    lda #$03
+    sta OBJ_var3+1
+B17_b270:
+    ldx OBJ_var3+1
+    lda $b2e6,x
+    sta OBJ_var2+1
+B17_b279:
+    ldx OBJ_var3+1
+    ldy $b2ea,x
+    ldx #$00
+    beq B17_b293
+B17_b283:
+    lda temp_pad1_hold
+    and #$04
+    beq B17_b28f
+    ldy #$83
+    ldx #$01
+    bne B17_b293
+B17_b28f:
+    ldx #$02
+    bne B17_b296
+B17_b293:
+    sty OBJ_pose+1
+B17_b296:
+    txa
+    pha
+    lda $b2ee,x
+    sta kirby_vel_y+0
+    lda $b2f1,x
+    sta kirby_vel_y+1
+    jsr $95cd ; SetKirbyPosition
+    pla
+    cmp #$02
+    bcs B17_b2dd
+    tax
+    lda OBJ_store_y_lo+1
+    clc
+    adc $b2f4,x
+    tay
+    lda OBJ_store_y_hi+1
+    adc $b2f6,x
+    sta temp_y_hi
+    ldx OBJ_store_x_lo+1
+    lda OBJ_store_x_hi+1
+    sta temp_x_hi
+    jsr $ed9c ; GetTileFlagsAND1F
+    cmp #$01
+    beq B17_b2dd
+B17_b2cc:
+    lda #$17
+    sta script_bank
+    lda #$da
+    ldy #$ab
+    ldx #$01
+    jsr $cca7 ; OBJ_TryReplaceScriptPc
+    jmp $805b ; KirbyFinalize
+B17_b2dd:
+    lda temp_pad1_hold
+    and #$03
+    bne B17_b2cc
+    jmp $805b ; KirbyFinalize
+
+;b2e6
+.byte $04,$0A,$04,$0A,$82,$81,$82,$80
+.byte $CD,$33,$00,$FE,$01,$00,$06,$07
+.byte $00,$00
+
 
 KSTA7_HammerAttack:
     MOV         $05E1,#$0C                  ; 17B2F8/11E1050C
@@ -933,8 +2500,52 @@ L_17B315:
 L_17B316:
     A_JMP       KST97_HammerLand                    ; 17B316/17DAAB
 
-; CODE OR DATA -- $17B319 .. KSTA8_HammerSpin
-incbinRange "../split/prg/bank17.bin", $1319, $13D0
+B17_b319:
+    jsr $8049 ; KirbyPhysics
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_b326
+    ldx #$ae
+    jmp $8ce8 ; DoStateTransition
+B17_b326:
+    jsr $89e6 ; HasJustLeftWater
+    bcc B17_b330
+    ldx #$b2
+    jmp $8ce8 ; DoStateTransition
+B17_b330:
+    jsr $b339 ; $b339
+    jsr $941c ; $941c
+    jmp $805b ; KirbyFinalize
+B17_b339:
+    lda OBJ_pose+1
+    sec
+    sbc #$44
+    tax
+    ldy $b35e,x
+    beq B17_b34d
+    lda $b34e,x
+    ldx #$0a
+    jmp $9c72 ; GetKirbyHitbox
+B17_b34d:
+    rts
+;b34e
+.byte $00,$00,$6E,$75,$7C,$83,$8A,$91
+.byte $98,$9F,$A6,$AD,$B4,$BB,$C2,$C9
+.byte $00,$00,$B3,$B3,$B3,$B3,$B3,$B3
+.byte $B3,$B3,$B3,$B3,$B3,$B3,$B3,$B3
+.byte $04,$EF,$FF,$F9,$FF,$04,$04,$04
+.byte $11,$00,$F9,$FF,$04,$04,$04,$FA
+.byte $FF,$EF,$FF,$04,$04,$04,$06,$00
+.byte $EF,$FF,$04,$04,$04,$06,$00,$EF
+.byte $FF,$04,$04,$04,$FA,$FF,$EF,$FF
+.byte $04,$04,$04,$0D,$00,$F4,$FF,$04
+.byte $04,$04,$F3,$FF,$F4,$FF,$04,$04
+.byte $04,$11,$00,$FD,$FF,$04,$04,$04
+.byte $EF,$FF,$FD,$FF,$04,$04,$04,$11
+.byte $00,$09,$00,$04,$04,$04,$EF,$FF
+.byte $09,$00,$04,$04,$04,$0F,$00,$09
+.byte $00,$04,$04,$04,$F1,$FF,$09,$00
+.byte $04,$04
+
 
 KSTA8_HammerSpin:
     MOV         $05E1,#$0C                  ; 17B3D0/11E1050C
@@ -949,8 +2560,61 @@ L_17B3E1:
     ENDLOOP                                 ; 17B3E1/02
     A_JMP       KST97_HammerLand                    ; 17B3E2/17DAAB
 
-; CODE OR DATA -- $17B3E5 .. KSTA9_HammerHoverBegin
-incbinRange "../split/prg/bank17.bin", $13E5, $14AD
+B17_b3e5:
+    jsr $8874 ; KirbyAccelY
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $873e ; $873e
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8bab ; $8bab
+    bcc B17_b404
+    ldx #$97
+    jmp $8ce8 ; DoStateTransition
+B17_b404:
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_b411
+    ldx #$ae
+    jmp $8ce8 ; DoStateTransition
+B17_b411:
+    jsr $89e6 ; HasJustLeftWater
+    bcc B17_b41b
+    ldx #$b2
+    jmp $8ce8 ; DoStateTransition
+B17_b41b:
+    jsr $b424 ; $b424
+    jsr $941c ; $941c
+    jmp $805b ; KirbyFinalize
+B17_b424:
+    lda OBJ_pose+1
+    sec
+    sbc #$54
+    tax
+    ldy $b449,x
+    beq B17_b438
+    lda $b439,x
+    ldx #$0a
+    jmp $9c72 ; GetKirbyHitbox
+B17_b438:
+    rts
+;b439
+    .byte $59,$60,$67,$6E,$75,$7C,$83,$8A
+    .byte $8A,$83,$91,$98,$7C,$75,$9F,$A6
+    .byte $B4,$B4,$B4,$B4,$B4,$B4,$B4,$B4
+    .byte $B4,$B4,$B4,$B4,$B4,$B4,$B4,$B4
+    .byte $04,$06,$00,$F0,$FF,$04,$04,$04
+    .byte $FA,$FF,$F0,$FF,$04,$04,$04,$0F
+    .byte $00,$F9,$FF,$04,$04,$04,$F1,$FF
+    .byte $F9,$FF,$04,$04,$04,$0F,$00,$07
+    .byte $00,$04,$04,$04,$F1,$FF,$07,$00
+    .byte $04,$04,$04,$06,$00,$0F,$00,$04
+    .byte $04,$04,$FA,$FF,$0F,$00,$04,$04
+    .byte $04,$F1,$FF,$06,$00,$04,$04,$04
+    .byte $0F,$00,$06,$00,$04,$04,$04,$F9
+    .byte $FF,$F1,$FF,$04,$04,$04,$07,$00
+    .byte $F1,$FF,$04,$04
 
 KSTA9_HammerHoverBegin:
     ASMCALL     $DE4B                       ; 17B4AD/D04BDE // Play sound effect
@@ -966,8 +2630,24 @@ L_17B4B9:
 L_17B4BA:
     A_JMP       L_17B539                    ; 17B4BA/1739B5
 
-; CODE OR DATA -- $17B4BD .. KSTAA_HammerHoverRise
-incbinRange "../split/prg/bank17.bin", $14BD, $14E7
+B17_b4bd:
+    ldy #$08
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $8758 ; $8758
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_b4e4
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_b4e4:
+    jmp $805b ; KirbyFinalize
+
 
 KSTAA_HammerHoverRise:
     MOV         $05E1,#$0D                  ; 17B4E7/11E1050D
@@ -981,8 +2661,33 @@ L_17B4F2:
     JNE         L_17B4EF                    ; 17B4F5/0BEFB4
     A_JMP       L_17B539                    ; 17B4F8/1739B5
 
-; CODE OR DATA -- $17B4FB .. $17B539
-incbinRange "../split/prg/bank17.bin", $14FB, $1539
+B17_b4fb:
+    ldy #$08
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $8758 ; $8758
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_b522
+    ldx #$ad
+    jmp $8ce8 ; DoStateTransition
+B17_b522:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_b52c
+    ldx #$ab
+    jmp $8ce8 ; DoStateTransition
+B17_b52c:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_b536
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_b536:
+    jmp $805b ; KirbyFinalize
 
 L_17B539:
     MOV         $05E1,#$0D                  ; 17B539/11E1050D
@@ -996,8 +2701,39 @@ L_17B545:
 L_17B548:
     A_JMP       L_17B541                    ; 17B548/1741B5
 
-; CODE OR DATA -- $17B54B .. KSTAB_HammerHoverUnderwater
-incbinRange "../split/prg/bank17.bin", $154B, $1593
+B17_b54b:
+    ldy #$01
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $8758 ; $8758
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $894d ; IsHoldingUpOrA
+    bcc B17_b572
+    ldx #$aa
+    jmp $8ce8 ; DoStateTransition
+B17_b572:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_b57c
+    ldx #$ad
+    jmp $8ce8 ; DoStateTransition
+B17_b57c:
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_b586
+    ldx #$ab
+    jmp $8ce8 ; DoStateTransition
+B17_b586:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_b590
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_b590:
+    jmp $805b ; KirbyFinalize
+
 
 KSTAB_HammerHoverUnderwater:
     MOV         $05E1,#$0D                  ; 17B593/11E1050D
@@ -1010,8 +2746,33 @@ KSTAC_HammerHoverWaterSurface:
     ASMCALL     $9893                       ; 17B5A1/D09398 // Clear Kirby's underwater flag
     A_JMP       L_17B539                    ; 17B5A4/1739B5
 
-; CODE OR DATA -- $17B5A7 .. KSTAD_HammerHoverSpit
-incbinRange "../split/prg/bank17.bin", $15A7, $15E5
+B17_b5a7:
+    ldy #$0c
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $8758 ; $8758
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_b5ce
+    ldx #$ad
+    jmp $8ce8 ; DoStateTransition
+B17_b5ce:
+    jsr $89e6 ; HasJustLeftWater
+    bcc B17_b5d8
+    ldx #$ac
+    jmp $8ce8 ; DoStateTransition
+B17_b5d8:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_b5e2
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_b5e2:
+    jmp $805b ; KirbyFinalize
 
 KSTAD_HammerHoverSpit:
     MOV         $05E1,#$0A                  ; 17B5E5/11E1050A
@@ -1036,8 +2797,23 @@ L_17B5FF:
     JNE         KSTA9_HammerHoverBegin                    ; 17B602/0BADB4
     A_JMP       KST97_HammerLand                    ; 17B605/17DAAB
 
-; CODE OR DATA -- $17B608 .. KSTAE_HammerWaterEnter
-incbinRange "../split/prg/bank17.bin", $1608, $1632
+B17_b608:
+    ldy #$01
+    jsr $87ba ; MAYBE_KirbyGravity
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $8758 ; $8758
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $89d9 ; HasJustEnteredWater
+    bcc B17_b62f
+    ldx #$ae
+    jmp $8ce8 ; DoStateTransition
+B17_b62f:
+    jmp $805b ; KirbyFinalize
 
 KSTAE_HammerWaterEnter:
     ASMCALL     $9883                       ; 17B632/D08398 // Set swimming flag??
@@ -1055,8 +2831,43 @@ KSTAF_HammerWaterIdle:
     ASMCALL     $AC7C                       ; 17B64B/D07CAC // Set Kirby's idle pose (hammer)
     HALT                                    ; 17B64E/09
 
-; CODE OR DATA -- $17B64F .. KSTB0_HammerWaterWalk
-incbinRange "../split/prg/bank17.bin", $164F, $169A
+B17_b64f:
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_b665
+    ldx #$b1
+    jmp $8ce8 ; DoStateTransition
+B17_b665:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_b66f
+    ldx #$a7
+    jmp $8ce8 ; DoStateTransition
+B17_b66f:
+    jsr $89f7 ; $89f7
+    bcc B17_b679
+    ldx #$b1
+    jmp $8ce8 ; DoStateTransition
+B17_b679:
+    jsr $8b1a ; KirbyCheckDPadHorizontal
+    bcc B17_b683
+    ldx #$b0
+    jmp $8ce8 ; DoStateTransition
+B17_b683:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_b68d
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_b68d:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_b697
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_b697:
+    jmp $805b ; KirbyFinalize
+
 
 KSTB0_HammerWaterWalk:
     MOV         $05E1,#$01                  ; 17B69A/11E10501
@@ -1103,8 +2914,65 @@ L_17B6D6:
     .byte       $2C                         ; 17B6D9/2C
     HALT                                    ; 17B6DA/09
 
-; CODE OR DATA -- $17B6DB .. KSTB1_HammerWaterSwim
-incbinRange "../split/prg/bank17.bin", $16DB, $1751
+B17_b6db:
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $98c3 ; GetDirectionInX
+    jsr $9899 ; $9899
+    tya
+    clc
+    adc #$0e
+    tay
+    lda temp_pad1_hold
+    and BANKSELECT,x
+    jsr $8597 ; $8597
+    jsr $95cd ; SetKirbyPosition
+    jsr $8bfa ; $8bfa
+    bcc B17_b6fe
+    ldx #$af
+    jmp $8ce8 ; DoStateTransition
+B17_b6fe:
+    jsr $8b4e ; MAYBE_KirbyGroundCollision
+    bcc B17_b708
+    ldx #$b1
+    jmp $8ce8 ; DoStateTransition
+B17_b708:
+    jsr $8a6c ; IsKirbyVelXZero
+    bcc B17_b712
+    ldx #$af
+    jmp $8ce8 ; DoStateTransition
+B17_b712:
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_b71c
+    ldx #$a7
+    jmp $8ce8 ; DoStateTransition
+B17_b71c:
+    jsr $89f7 ; $89f7
+    bcc B17_b726
+    ldx #$b1
+    jmp $8ce8 ; DoStateTransition
+B17_b726:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_b730
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_b730:
+    jsr $8a5d ; HasSlopeStateChanged
+    bcc B17_b73a
+    ldx #$b0
+    jmp $8ce8 ; DoStateTransition
+B17_b73a:
+    jsr $89e6 ; HasJustLeftWater
+    bcc B17_b744
+    ldx #$b2
+    jmp $8ce8 ; DoStateTransition
+B17_b744:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_b74e
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_b74e:
+    jmp $805b ; KirbyFinalize
+
 
 KSTB1_HammerWaterSwim:
     MOV         $05E1,#$05                  ; 17B751/11E10505
@@ -1149,8 +3017,47 @@ L_17B785:
 L_17B786:
     A_JMP       L_17B77D                    ; 17B786/177DB7
 
-; CODE OR DATA -- $17B789 .. KSTB1_HammerWaterSurface
-incbinRange "../split/prg/bank17.bin", $1789, $17E0
+B17_b789:
+    jsr $8883 ; $8883
+    jsr $9c5a ; SetKirbyDirection
+    jsr $8fcc ; SetKirbyPoseDirection
+    jsr $8112 ; GetKirbyVelXAbs
+    jsr $874b ; $874b
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $8bab ; $8bab
+    bcc B17_b7a8
+    ldx #$97
+    jmp $8ce8 ; DoStateTransition
+B17_b7a8:
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $8af2 ; HasJustPressedB
+    bcc B17_b7b5
+    ldx #$a8
+    jmp $8ce8 ; DoStateTransition
+B17_b7b5:
+    jsr $8a06 ; $8a06
+    bcc B17_b7bf
+    ldx #$b1
+    jmp $8ce8 ; DoStateTransition
+B17_b7bf:
+    jsr $89e6 ; HasJustLeftWater
+    bcc B17_b7c9
+    ldx #$b2
+    jmp $8ce8 ; DoStateTransition
+B17_b7c9:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_b7d3
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_b7d3:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_b7dd
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_b7dd:
+    jmp $805b ; KirbyFinalize
+
 
 KSTB1_HammerWaterSurface:
     ASMCALL     $9893                       ; 17B7E0/D09398 // Clear Kirby's underwater flag
@@ -1184,8 +3091,16 @@ L_17B806:
     ASMCALL     $B812                       ; 17B80E/D012B8
     A_RTS                                   ; 17B811/19
 
-; CODE OR DATA -- $17B812 .. KSTDA_UFOIdle
-incbinRange "../split/prg/bank17.bin", $1812, $181E
+B17_b812:
+    lda OBJ_var1+1
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    sta OBJ_var0+1
+    rts
+
 
 KSTDA_UFOIdle:
     MOV         $05E1,#$00                  ; 17B81E/11E10500
@@ -1204,8 +3119,88 @@ L_17B832:
 L_17B833:
     A_JMP       L_17B82C                    ; 17B833/172CB8
 
-; CODE OR DATA -- $17B836 .. KSTDB_UFOMove
-incbinRange "../split/prg/bank17.bin", $1836, $18C9
+B17_b836:
+    jsr $b870 ; $b870
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $b87d ; $b87d
+    bcc B17_b84f
+    ldx #$db
+    jmp $8ce8 ; DoStateTransition
+B17_b84f:
+    jsr $b92e ; $b92e
+    bcc B17_b859
+    ldx #$dc
+    jmp $8ce8 ; DoStateTransition
+B17_b859:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_b863
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_b863:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_b86d
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_b86d:
+    jmp $805b ; KirbyFinalize
+B17_b870:
+    lda frame_counter
+    and #$07
+    beq B17_b878
+    rts
+B17_b878:
+    lda #$09
+    jmp $f826 ; PlaySoundEffect
+B17_b87d:
+    lda OBJ_var2+1
+    cmp #$09
+    bcs B17_b887
+    inc OBJ_var2+1
+B17_b887:
+    jsr $ba52 ; $ba52
+    tax
+    bpl B17_b88f
+    clc
+    rts
+B17_b88f:
+    ldy #$03
+    ldx OBJ_var0+1
+    beq B17_b89b
+    cpx #$04
+    beq B17_b89b
+    dey
+B17_b89b:
+    sta OBJ_var0+1
+    ldx #$00
+    lda temp_pad1_hold
+    and #$01
+    bne B17_b8ad
+    inx
+    lda temp_pad1_hold
+    and #$02
+    beq B17_b8c1
+B17_b8ad:
+    lda $b8c7,x
+    cmp OBJ_var1+1
+    beq B17_b8b6
+    dey
+B17_b8b6:
+    sta OBJ_var1+1
+    lda OBJ_var2+1
+    cmp #$09
+    bcs B17_b8c1
+    dey
+B17_b8c1:
+    tya
+    sta OBJ_var2+1
+    sec
+    rts
+;b8c7
+.byte $40,$C0
+
 
 KSTDB_UFOMove:
     MOV         $05E1,#$01                  ; 17B8C9/11E10501
@@ -1228,8 +3223,52 @@ L_17B8E1:
 L_17B8E2:
     A_JMP       L_17B8DB                    ; 17B8E2/17DBB8
 
-; CODE OR DATA -- $17B8E5 .. KSTDC_UFOCharge
-incbinRange "../split/prg/bank17.bin", $18E5, $1938
+B17_b8e5:
+    jsr $b870 ; $b870
+    jsr $ba6b ; $ba6b
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $b922 ; $b922
+    bcc B17_b901
+    ldx #$da
+    jmp $8ce8 ; DoStateTransition
+B17_b901:
+    jsr $b92e ; $b92e
+    bcc B17_b90b
+    ldx #$dc
+    jmp $8ce8 ; DoStateTransition
+B17_b90b:
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_b915
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_b915:
+    jsr $8957 ; TryDiscardCopyAbility
+    bcc B17_b91f
+    ldx #$01
+    jmp $8ce8 ; DoStateTransition
+B17_b91f:
+    jmp $805b ; KirbyFinalize
+B17_b922:
+    jsr $ba52 ; $ba52
+    cmp OBJ_var0+1
+    bne B17_b92c
+    clc
+    rts
+B17_b92c:
+    sec
+    rts
+B17_b92e:
+    lda temp_pad1_press
+    and #$c0
+    bne B17_b936
+    clc
+    rts
+B17_b936:
+    sec
+    rts
 
 KSTDC_UFOCharge:
     MOV         $05E1,#$0C                  ; 17B938/11E1050C
@@ -1381,9 +3420,82 @@ L_17B9EF:
     .byte       $00                         ; 17B9F9/00
     A_RTS                                   ; 17B9FA/19
 
-; CODE OR DATA -- $17B9FB .. $17BAA9
-incbinRange "../split/prg/bank17.bin", $19FB, $1AA9
+B17_b9fb:
+    jsr $ba32 ; $ba32
+    bcc B17_ba05
+    ldx #$dd
+    jmp $8ce8 ; DoStateTransition
+B17_ba05:
+    jsr $b870 ; $b870
+    jsr $ba52 ; $ba52
+    bpl B17_ba13
+    jsr $987d ; ZeroKirbyVelocity
+    jmp $ba19 ; $ba19
+B17_ba13:
+    sta OBJ_var0+1
+    jsr $ba6b ; $ba6b
+B17_ba19:
+    jsr $95cd ; SetKirbyPosition
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $8a15 ; WillEnterDoor
+    bcc B17_ba2f
+    ldx #$00
+    jmp $8ce8 ; DoStateTransition
+B17_ba2f:
+    jmp $805b ; KirbyFinalize
+B17_ba32:
+    lda temp_pad1_hold
+    and #$c0
+    beq B17_ba3a
+    clc
+    rts
+B17_ba3a:
+    sec
+    rts
+B17_ba3c:
+    ldx #$00
+    lda OBJ_var3+1
+    cmp #$02
+    bcc B17_ba50
+    inx
+    cmp #$08
+    bcc B17_ba50
+    inx
+    cmp #$10
+    bcc B17_ba50
+    inx
+B17_ba50:
+    txa
+    rts
+B17_ba52:
+    lda temp_pad1_hold
+    and #$0f
+    tay
+    lda $ba5b,y
+    rts
+;ba5b
+.byte $FF,$02,$06,$FF,$04,$03,$05,$FF
+.byte $00,$01,$07,$FF,$FF,$FF,$FF,$FF
+B17_ba6b:
+    ldx OBJ_var0+1
+    lda $ba99,x
+    sta kirby_vel_y+0
+    lda $baa1,x
+    sta kirby_vel_y+1
+    lda $ba89,x
+    sta kirby_vel_x+0
+    lda $ba91,x
+    sta kirby_vel_x+1
+    jmp $8112 ; GetKirbyVelXAbs
+;ba89
+.byte $00,$00,$80,$00,$00,$00,$80,$00
+.byte $00,$02,$02,$02,$00,$FE,$FD,$FE
+.byte $00,$00,$00,$00,$00,$00,$00,$00
+.byte $FE,$FF,$00,$01,$02,$01,$00,$FF
 
+; cutscene where you fly up with the star rod?
 L_17BAA9:
     MOV         $05E0,#$0E                  ; 17BAA9/11E0050E
     MOV         $05E3,#$18                  ; 17BAAD/11E30518
@@ -1396,9 +3508,58 @@ L_17BAA9:
     SETYCAMERAVEL#$0035                     ; 17BAC6/333500
     A_JMP       L_17BB2E                    ; 17BAC9/172EBB
 
-; CODE OR DATA -- $17BACC .. $17BB2E
-incbinRange "../split/prg/bank17.bin", $1ACC, $1B2E
+B17_bacc:
+    lda OBJ_store_x_lo+1
+    sec
+    sbc camera_x
+    sta a:kirby_x_lo
+    lda OBJ_store_x_hi+1
+    sbc camera_x+1
+    sta a:kirby_x_hi
+    lda OBJ_store_y_lo+1
+    sec
+    sbc camera_y
+    sta a:kirby_y_lo
+    lda OBJ_store_y_hi+1
+    sbc camera_y+1
+    sta a:kirby_y_hi
+    rts
+B17_baef:
+    jsr $856f ; SetKirbyVelX
+    jsr $813a ; SetVelXFromKirby
+    jsr $87ad ; SetVelYFromKirby
+    lda kirby_flags
+    bmi B17_bb00
+    jsr $97ed ; $97ed
+B17_bb00:
+    jsr $d871 ; AddObjectVelXY
+    lda a:kirby_x_lo
+    cmp #$10
+    bcs B17_bb0e
+    lda #$10
+    bne B17_bb14
+B17_bb0e:
+    cmp #$f0
+    bcc B17_bb17
+    lda #$ef
+B17_bb14:
+    sta a:kirby_x_lo
+B17_bb17:
+    lda a:kirby_y_lo
+    cmp #$18
+    bcs B17_bb22
+    lda #$18
+    bne B17_bb28
+B17_bb22:
+    cmp #$a8
+    bcc B17_bb2b
+    lda #$a7
+B17_bb28:
+    sta a:kirby_y_lo
+B17_bb2b:
+    jmp $d923 ; AS_Position_CameraRelative
 
+; star rod flying?
 L_17BB2E:
     ONTICK      $17BB3C                     ; 17BB2E/083CBB17
 L_17BB32:
@@ -1413,8 +3574,87 @@ L_17BB38:
 L_17BB39:
     A_JMP       L_17BB32                    ; 17BB39/1732BB
 
-; CODE OR DATA -- $17BB3C .. KSTDE_StarRodFlyingShoot
-incbinRange "../split/prg/bank17.bin", $1B3C, $1C09
+B17_bb3c:
+    jsr $bb8b ; $bb8b
+    jsr $baef ; $baef
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $bb62 ; $bb62
+    bcc B17_bb55
+    ldx #$de
+    jmp $8ce8 ; DoStateTransition
+B17_bb55:
+    jsr $bb81 ; $bb81
+    bcc B17_bb5f
+    ldx #$ec
+    jmp $8ce8 ; DoStateTransition
+B17_bb5f:
+    jmp $805b ; KirbyFinalize
+B17_bb62:
+    lda temp_pad1_press
+    and #$c0
+    bne B17_bb7a
+    lda temp_pad1_hold
+    and #$c0
+    beq B17_bb78
+    inc OBJ_var3+1
+    lda OBJ_var3+1
+    cmp #$0a
+    bcs B17_bb7a
+B17_bb78:
+    clc
+    rts
+B17_bb7a:
+    lda #$00
+    sta OBJ_var3+1
+    sec
+    rts
+B17_bb81:
+    lda camera_y+0
+    sec
+    sbc #$5d
+    lda camera_y+1
+    sbc #$03
+    rts
+B17_bb8b:
+    jsr $ba52 ; $ba52
+    bmi B17_bb9a
+    sta OBJ_var0+1
+    ldx #$00
+    stx OBJ_var2+1
+    beq B17_bbaa
+B17_bb9a:
+    lda OBJ_var2+1
+    cmp #$09
+    bcs B17_bbc6
+    inc OBJ_var2+1
+    lda OBJ_var0+1
+    clc
+    adc #$08
+B17_bbaa:
+    tax
+    lda $bbe9,x
+    sta kirby_vel_y+0
+    lda $bbf9,x
+    sta kirby_vel_y+1
+    lda $bbc9,x
+    sta kirby_vel_x+0
+    lda $bbd9,x
+    sta kirby_vel_x+1
+    jmp $8112 ; GetKirbyVelXAbs
+B17_bbc6:
+    jmp $987d ; ZeroKirbyVelocity
+;bbc9
+.byte $00,$6A,$00,$6A,$00,$96,$00,$96
+.byte $00,$5A,$80,$5A,$00,$A6,$80,$A6
+.byte $00,$01,$02,$01,$00,$FE,$FE,$FE
+.byte $00,$00,$00,$00,$00,$FF,$FF,$FF
+.byte $00,$96,$00,$6A,$00,$6A,$00,$96
+.byte $80,$A6,$00,$5A,$80,$5A,$00,$A6
+.byte $FE,$FE,$00,$01,$02,$01,$00,$FE
+.byte $FF,$FF,$00,$00,$00,$00,$00,$FF
+
 
 KSTDE_StarRodFlyingShoot:
     ONTICK      $17BC24                     ; 17BC09/0824BC17
@@ -1443,8 +3683,19 @@ L_17BC20:
 L_17BC21:
     A_JMP       L_17BB2E                    ; 17BC21/172EBB
 
-; CODE OR DATA -- $17BC24 .. KSTEC_Unknown
-incbinRange "../split/prg/bank17.bin", $1C24, $1C40
+B17_bc24:
+    jsr $bb8b ; $bb8b
+    jsr $baef ; $baef
+    jsr $9021 ; MAYBE_KirbyWallCollision
+    jsr $9016 ; MAYBE_KirbyCeilingFloorCollision
+    jsr $904a ; TODO_OtherKirbyMapCollision
+    jsr $bb81 ; $bb81
+    bcc B17_bc3d
+    ldx #$ec
+    jmp $8ce8 ; DoStateTransition
+B17_bc3d:
+    jmp $805b ; KirbyFinalize
+
 
 KSTEC_Unknown:
     SPRITEMAP   L_1C8DA6                     ; 17BC40/1AA68D1C
