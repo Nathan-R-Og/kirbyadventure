@@ -20,7 +20,7 @@ RAM_KIRBY_ABILITY = 0x05E3
 function go()
 	state = emu.getState()
 	ability = emu.read(RAM_KIRBY_ABILITY, emu.memType.nesMemory)
-	emu.drawString(10, 10, "Ability: "..tostring(ability))
+	emu.drawString(10, 30, "Ability: "..tostring(ability))
 	
 	if cooldown == 0 then
 		k_next = emu.isKeyPressed(nextAbility) and lastKey ~= nextAbility

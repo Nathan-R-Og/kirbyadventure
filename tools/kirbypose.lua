@@ -5,7 +5,7 @@
 
 -- key config
 nextPose = "N"
-prevPose = "M"
+prevPose = "B"
 
 
 -- vars

@@ -3012,6 +3012,11 @@ B21_9c69:
 B21_9c6f:
     rts
 .byte $40,$C0
+
+; GetKirbyHitbox
+; A: params ptr lo
+; Y: params ptr hi
+; X: damage (if inhale/grab type, 1 for left and 0 for right)
 B21_9c72:
     stx OBJ_slot_hitbox
     sta ptr0

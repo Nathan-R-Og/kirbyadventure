@@ -1,0 +1,32 @@
+UNUSED ROOMS
+(A good candidate for free space)
+    ID    BANK   START   SIZE
+    0-07  PRG10  $20124  $89
+    0-13  PRGD   $1A785  $13C
+    0-14  PRGF   $1E9E4  $A3
+    0-15  PRGF   $1EEE9  $9D
+    0-16  PRGF   $1F61E  $95
+    0-17  PRG10  $2009A  $8A
+    0-A8  PRG10  $215C8  $61
+    0-7F  PRG10  $20863  $80
+    0-80  PRGE   $1C9F5  $F3
+    0-81  PRG10  $2122A  $6C
+    0-82  PRGE   $1CFA7  $F3
+    0-83  PRG10  $21A92  $57
+    0-84  PRGE   $1CDC1  $F3
+    1-36  PRGF   $1EA87  $A3
+    1-37  PRG10  $2174C  $61
+    1-39  PRGF   $1FBCD  $8E
+    1-3A  PRGF   $1FC5B  $8E
+    1-3B  PRGF   $1FB3F  $8E
+    1-3C  PRGF   $1FCE9  $8E
+    1-3D  PRG10  $21E41  $36
+    1-3F  PRG10  $21D59  $3E
+    1-40  PRG10  $21EE2  $35
+    1-41  PRG11  $2203A  $28
+    1-42  PRG10  $21DD1  $39
+    1-44  PRG10  $21EAD  $35
+    1-45  PRGF   $1EBCD  $A0
+    1-46  PRG10  $2149F  $64
+TOTAL FREE ............. $E20 (3616) bytes
+Could reshuffle the insertion order so these are continuous as long as the map ptr table gets updated too

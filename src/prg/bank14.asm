@@ -1339,13 +1339,12 @@ B14_ab5a:
     STATE_TRANSITION_IF $8a15, $00
     jmp $805b
 B14_abc5:
-    lda #$ce
-    ldy #$ab
+    lda #<B14_abce
+    ldy #>B14_abce
     ldx #$02
     jmp $9c72
 
-B14_abce:
-    .byte $06,$00,$00,$00,$00,$04,$08
+B14_abce: KIRBY_HITBOX KHitboxType::DIVEATTACK, 0, 0, 4, 8
 
 KST0C_LandHeadEnemy:
     ASMCALL     $885C                       ; 14ABD5/D05C88 // Set Kirby's Y velocity
@@ -1474,20 +1473,16 @@ B14_ad5e:
     sec
     sbc #$38
     tax
-    lda B14_ad70, x
-    ldy B14_ad72, x
+    lda SlideAttackHitboxPtrsLo, x
+    ldy SlideAttackHitboxPtrsHi, x
     ldx #$02
     jmp $9c72
 
-B14_ad70:
-.byte $74,$7B
-B14_ad72:
-.byte $AD,$AD
+SlideAttackHitboxPtrsLo: .lobytes SlideAttackHitboxRight, SlideAttackHitboxLeft
+SlideAttackHitboxPtrsHi: .hibytes SlideAttackHitboxRight, SlideAttackHitboxLeft
 
-B14_ad74:
-.byte $01,$06,$00,$05
-.byte $00,$04,$02,$01,$FA,$FF,$05,$00
-.byte $04,$02
+SlideAttackHitboxRight: KIRBY_HITBOX KHitboxType::SLIDE,  6, 5, 4, 2
+SlideAttackHitboxLeft:  KIRBY_HITBOX KHitboxType::SLIDE, -6, 5, 4, 2
 
 KST11_Ladder:
     MOV         $05E1,#$08                  ; 14AD82/11E10508

@@ -29,6 +29,31 @@
 skip:
 .endmacro
 
+.macro KIRBY_HITBOX type, xoffset, yoffset, width, height
+.byte type     ; KHitboxType
+.word xoffset  ; signed - offset from Kirby center
+.word yoffset  ; signed - offset from Kirby center
+.byte width    ; extends in both directions
+.byte height   ; extends in both directions
+; TODO -- Do enemies and projectiles also use this format?
+.endmacro
+
+.enum KHitboxType
+    NONE        = $FF ; Hitbox inactive
+    INHALE      = $00 ; Enemies get sucked in and disappear
+    SLIDE       = $01 ; Down+B/A slide kick. Does not damage bosses or mid-bosses
+    ICE         = $02 ; Ice, Freeze. Enemies turn into ice cubes
+    GRAB        = $03 ; Backdrop, Throw. Just setting type to this won't inhale enemies, gotta figure out what else sets that up
+    GENERIC     = $04 ; Plain old damage that can hit everything
+    TACKLE      = $05 ; Wheel, Hi-Jump, Ball, Tornado
+    DIVEATTACK  = $06 ; When you fall from a height. Does not damage bosses or mid-bosses
+    FIRE        = $07 ; Fireball. Lights fuses if touching Kirby (not the rest of the hitbox)
+    ; STILL TODO:
+    ; - What determines if you can break Star Blocks? Wheel and Hi-Jump can but Ball and Tornado can't.
+    ; - What determines if GRAB type actually does anything?
+    ; - Are there more types used by enemies & projectiles?
+.endenum
+
 .enum ObjectSlot
     CURSOR              = 0
     KIRBY               = 1

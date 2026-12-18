@@ -264,12 +264,11 @@ B16_a1ab:
     clc
     rts
 B16_KirbySpark_GetHitbox:
-    lda #$b6
-    ldy #$a1
+    lda #<SparkHitbox
+    ldy #>SparkHitbox
     ldx #$08
     jmp $9c72 ; GetKirbyHitbox
-B16_a1b6:
-.byte $04,$00,$00,$00,$00,$19,$14
+SparkHitbox: KIRBY_HITBOX KHitboxType::GENERIC, 0, 0, 25, 20
 
 CopyAttack_Cutter:
     MOV         $05E1,#$0C                  ; 16A1BD/11E1050C
@@ -520,12 +519,11 @@ B16_a344:
 B16_a351:
     jmp $805b ; KirbyFinalize
 B16_a354:
-    lda #$5d
-    ldy #$a3
+    lda #<NeedleHitbox
+    ldy #>NeedleHitbox
     ldx #$08
     jmp $9c72 ; GetKirbyHitbox
-B16_a35d:
-    .byte $04,$00,$00,$FA,$FF,$0E,$0B
+NeedleHitbox: KIRBY_HITBOX KHitboxType::GENERIC, 0, -6, 14, 11
 
 
 CopyAttack_Ice:
@@ -553,14 +551,16 @@ B16_a385:
     jmp $a0b4 ; $a0b4
 B16_a38e:
     jsr $98c3 ; GetDirectionInX
-    lda $a39c,x
-    ldy $a39e,x
+    lda IceHitboxPtrsLo,x
+    ldy IceHitboxPtrsHi,x
     ldx #$04
     jmp $9c72 ; GetKirbyHitbox
-B15_a39c:
-    .byte $A0,$A7,$A3,$A3,$02,$1A,$00,$00
-    .byte $00,$11,$08,$02,$E6,$FF,$00,$00
-    .byte $11,$08
+IceHitboxPtrsLo:
+    .lobytes IceHitboxRight, IceHitboxLeft
+IceHitboxPtrsHi:
+    .hibytes IceHitboxRight, IceHitboxLeft
+IceHitboxRight: KIRBY_HITBOX KHitboxType::ICE,  26, 0, 17, 8
+IceHitboxLeft:  KIRBY_HITBOX KHitboxType::ICE, -26, 0, 17, 8
 
 B16_a3ae: ; SCR_IsNotHoldingB_2
     ldx #$00
@@ -614,12 +614,11 @@ B16_a3f7:
 B16_a401:
     jmp $805b ; KirbyFinalize
 B16_a404:
-    lda #$0d
-    ldy #$a4
+    lda #<FreezeHitbox
+    ldy #>FreezeHitbox
     ldx #$06
     jmp $9c72 ; GetKirbyHitbox
-B16_a40d:
-    .byte $02,$00,$00,$00,$00,$18,$18
+FreezeHitbox: KIRBY_HITBOX KHitboxType::ICE, 0, 0, 24, 24
 
 
 CopyAttack_Crash:
@@ -855,16 +854,13 @@ B16_a5bc:
     bpl B16_a5c4
     inx
 B16_a5c4:
-    lda $a5cd,x
-    ldy $a5cf,x
+    lda BackdropThrowHitboxPtrsLo,x
+    ldy BackdropThrowHitboxPtrsHi,x
     jmp $9c72 ; GetKirbyHitbox
-
-B16_a5cd:
-    .byte $D1,$D8
-B16_a5cf:
-    .byte $A5,$A5
-    .byte $03,$16,$00,$00,$00,$16,$14
-    .byte $03,$EA,$FF,$00,$00,$16,$14
+BackdropThrowHitboxPtrsLo: .lobytes BackdropThrowHitboxRight, BackdropThrowHitboxLeft
+BackdropThrowHitboxPtrsHi: .hibytes BackdropThrowHitboxRight, BackdropThrowHitboxLeft
+BackdropThrowHitboxRight: KIRBY_HITBOX KHitboxType::GRAB,  22, 0, 22, 20
+BackdropThrowHitboxLeft:  KIRBY_HITBOX KHitboxType::GRAB, -22, 0, 22, 20
 
 KSTDF_ThrowBackdropInhaleEnd:
     ASMCALL     $DE4B                       ; 16A5DF/D04BDE // Play sound effect
