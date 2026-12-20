@@ -543,12 +543,16 @@ NMI:
     pha
     tya
     pha
+.if MMC5
+    ; reorder instructions so as not to clobber zero flag
+    lsr MMC5_IRQ_STATUS
     lda ram_PPUMASK
     and screen_on
     sta PPUMASK
-.if MMC5
-    lsr MMC5_IRQ_STATUS
 .else ; MMC3
+    lda ram_PPUMASK
+    and screen_on
+    sta PPUMASK
     sta MMC3_IRQDISABLE
 .endif
     beq B3E_c378
@@ -586,7 +590,12 @@ B3E_c393:
     sta soft_reset_timer
 B3E_c397:
     lda ram_BANKSELECT
+.if MMC5
+    ; just NOP it
+    PadNOP 3
+.else ; MMC3
     sta MMC3_BANKSELECT
+.endif
     pla
     tay
     pla
@@ -645,8 +654,33 @@ B3E_c3f7:
 B3E_c401:
     lda ram_BANKSELECT
     pha
+.if MMC5
+    ; Set the 4x1K banks to chr_banks[5] through chr_banks[2]
+    ldx #$04
+@B3E_c406:
+    txa
+    lda chr_banks+1,x
+    sta MMC5_BANKDATA_CHR0000-1,x
+    dex
+    bne @B3E_c406
+    ; Mimic setting the 2K banks
+    ldx chr_banks+1
+    stx MMC5_BANKDATA_CHR1800
+    inx
+    stx MMC5_BANKDATA_CHR1C00
+    lda $01a5
+    bne @B3E_c427
+    ldx chr_banks
+    stx MMC5_BANKDATA_CHR1000
+    inx
+    stx MMC5_BANKDATA_CHR1400
+    ; padding
+    PadNOP 1
+@B3E_c427:
+.else ; MMC3 (36)
+    ; set R5 through R1 (4x1K and a 2K bank)
     ldx #$05
-B3E_c406:
+@B3E_c406:
     txa
     ora #$80
     sta ram_BANKSELECT
@@ -654,15 +688,17 @@ B3E_c406:
     lda chr_banks,x
     sta MMC3_BANKDATA
     dex
-    bne B3E_c406
+    bne @B3E_c406
+    ; set the remaining bank if 01a5 says so
     lda $01a5
-    bne B3E_c427
+    bne @B3E_c427
     lda #$80
     sta ram_BANKSELECT
     sta MMC3_BANKSELECT
     lda chr_banks
     sta MMC3_BANKDATA
-B3E_c427:
+@B3E_c427:
+.endif
     pla
     sta ram_BANKSELECT
     rts
@@ -673,8 +709,14 @@ B3E_c42f:
     lda #$01
 B3E_c431:
     sta nametable_mirroring
+.if MMC5
+    jsr UnusedHijack2_SetNametableMirroring
+    ; padding
+    PadNOP 3
+.else ; MMC3
     sta MMC3_MIRROR
     sta MMC3_MIRROR
+.endif
     rts
 
 
@@ -8095,7 +8137,8 @@ B3F_f930: ; Seemingly unused?
     .byte $A9,$EE,$E2,$79,$AD,$F6,$E3,$F7
     .byte $6E,$D7,$AA,$AA,$EA,$E6,$AA,$AE
 
-B3F_f940: ; used in IRQ
+; seemingly an IRQ handler
+B3F_f940:
     nop
     tya
     pha
@@ -8402,6 +8445,7 @@ B3F_fb2b:
 .byte $AD,$0E,$7D,$FC,$80,$C2,$00,$00
 .byte $01,$01,$01,$02,$02,$02,$03,$03
 
+; another IRQ handler?
 B3F_fb43:
     nop
     tya
