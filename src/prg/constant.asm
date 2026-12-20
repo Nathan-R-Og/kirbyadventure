@@ -8024,7 +8024,15 @@ B3F_f8e9:
         lsr
         sta MMC5_PRGRAMPROTECT+1
         rts
-    PadNOP 64-3-8
+    UnusedHijack2_SetNametableMirroring:  ; 7
+        and #1
+        tax
+        lda @MirroringModeLUT,x
+        rts
+    @MirroringModeLUT:                    ; 2
+        .byte $44
+        .byte $50
+    PadNOP 64-3-8-7-2
     ; just dont go over 64 bytes
 .else ; MMC3 (64 b)
     ldx #$86

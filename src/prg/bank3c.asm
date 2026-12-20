@@ -145,8 +145,13 @@ B3C_a104:
 B3C_a13d:
     jsr B3E_c082
     lda #0
+.if MMC5
+    sta kirby_camera_051E
+    jsr UnusedHijack2_SetNametableMirroring
+.else
     sta MMC3_MIRROR
     sta kirby_camera_051E
+.endif
     ldx #$56
     stx a:chr_banks
     ldx #$58

@@ -224,10 +224,19 @@ B1D_8112:
     ldy #$87
     sty ram_BANKSELECT
     lda B1D_8a05, x
+.if MMC5
+    ora #$80 ; todo: edit that table instead?
+    sta music_upper_prg
+    sta upper_prg
+    sta MMC5_BANKDATA_A000
+    ; padding
+    PadNOP 1
+.else ; MMC3
     sta music_upper_prg
     sta upper_prg
     sty MMC3_BANKSELECT
     sta MMC3_BANKDATA
+.endif
     ldy #$00
     lda (ptr1), y
     sta UNK_1

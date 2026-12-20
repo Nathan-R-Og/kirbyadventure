@@ -1,6 +1,11 @@
 .segment "PRG21": absolute
 
-    incbinRange "../split/prg/bank21.bin", 0, $15
+; some kind of LUT that a few Kirby onticks use
+; possibly related to Kirby's velocity
+B21_8000:
+    .byte $01,$02,$01,$11,$E4,$05,$FF,$D0
+    .byte $4B,$DE,$05,$D0,$52,$99,$00,$00
+    .byte $00,$00,$06,$06,$19
 
 B21_8015:
     ldx #$00

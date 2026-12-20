@@ -1360,11 +1360,11 @@ B16_a948:
     jsr $98c3 ; GetDirectionInX
     ldy #$01
     lda temp_pad1_hold
-    and MMC3_BANKDATA,x
+    and B21_8000+1,x
     bne B16_a95d
     iny
     lda temp_pad1_hold
-    and MMC3_BANKSELECT,x
+    and B21_8000,x
     beq B16_a95d
     iny
 B16_a95d:

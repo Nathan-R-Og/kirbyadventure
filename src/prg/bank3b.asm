@@ -756,7 +756,11 @@ L_3BA577:
     stx a:chr_banks+5
     lda #$00
     sta $051e
+.if MMC5
+    jsr UnusedHijack2_SetNametableMirroring
+.else ; MMC3
     sta MMC3_MIRROR
+.endif
     lda #$00
     sta $0180
     lda #.LOBYTE(B3B_a9c1)

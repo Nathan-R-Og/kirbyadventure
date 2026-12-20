@@ -972,7 +972,7 @@
         adc #$0e
         tay
         lda temp_pad1_hold
-        and MMC3_BANKSELECT,x ;??? that cant be right
+        and B21_8000,x
         jsr $8597 ; $8597
         jsr $95cd ; SetKirbyPosition
         STATE_TRANSITION_IF $8bfa, $78 ; $8bfa
@@ -2022,7 +2022,7 @@
         adc #$0e
         tay
         lda temp_pad1_hold
-        and MMC3_BANKSELECT,x ; another one of these, whats with that
+        and B21_8000,x
         jsr $8597 ; $8597
         jsr $95cd ; SetKirbyPosition
         STATE_TRANSITION_IF $8bfa, $cc ; $8bfa

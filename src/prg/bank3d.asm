@@ -444,7 +444,11 @@ B3D_a337:
     sta a:ram_PPUMASK
 
     lda #1
+.if MMC5
+    jsr UnusedHijack2_SetNametableMirroring
+.else ; MMC3
     sta MMC3_MIRROR
+.endif
 
     lda #0
     sta kirby_camera_051E
