@@ -1382,7 +1382,7 @@ B17_aabd:
     adc #$0e
     tay
     lda temp_pad1_hold
-    and BANKSELECT,x
+    and MMC3_BANKSELECT,x
     jsr $8597 ; $8597
     jsr $95cd ; SetKirbyPosition
     jsr $8bfa ; $8bfa
@@ -2923,7 +2923,7 @@ B17_b6db:
     adc #$0e
     tay
     lda temp_pad1_hold
-    and BANKSELECT,x
+    and MMC3_BANKSELECT,x
     jsr $8597 ; $8597
     jsr $95cd ; SetKirbyPosition
     jsr $8bfa ; $8bfa

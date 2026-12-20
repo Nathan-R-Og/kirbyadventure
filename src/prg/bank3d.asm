@@ -444,7 +444,7 @@ B3D_a337:
     sta a:ram_PPUMASK
 
     lda #1
-    sta MIRROR
+    sta MMC3_MIRROR
 
     lda #0
     sta kirby_camera_051E

@@ -29,7 +29,12 @@
 ;++++----- Lower nybble of mapper number
 ;
 ;Byte 6.
-.byte $42                       ;persistent mirroring & mapper 4 (mmc3)
+
+.if MMC5
+    .byte $52                       ;persistent mirroring & mapper 5 (mmc5)
+.else ; MMC3
+    .byte $42                       ;persistent mirroring & mapper 4 (mmc3)
+.endif 
 
 ;----------------------------------------------------------------------------------------------------
 

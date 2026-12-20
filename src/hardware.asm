@@ -1,3 +1,6 @@
+.define MMC5 1
+; set above to 0 to use mmc3 (vanilla) or to 1 to use mmc5 (super ultra deluxe)
+
 .define PAD_A 1 << 7
 .define PAD_B 1 << 6
 .define PAD_SELECT 1 << 5
@@ -67,14 +70,42 @@
 .define FRAME_COUNTER JOY2 ;write
 
 ;MMC3 registers
-.define BANKSELECT $8000
-.define BANKDATA $8001
-.define MIRROR $A000
-.define PRGRAMPROTECT $A001
-.define IRQLATCH $C000
-.define IRQRELOAD $C001
-.define IRQDISABLE $E000
-.define IRQENABLE $E001
+.define MMC3_BANKSELECT $8000
+.define MMC3_BANKDATA $8001
+.define MMC3_MIRROR $A000
+.define MMC3_PRGRAMPROTECT $A001
+.define MMC3_IRQLATCH $C000
+.define MMC3_IRQRELOAD $C001
+.define MMC3_IRQDISABLE $E000
+.define MMC3_IRQENABLE $E001
+
+;MMC5 registers
+.if MMC5
+    .define MMC5_PRGMODE $5100
+    .define MMC5_CHRMODE $5101
+    .define MMC5_PRGRAMPROTECT $5102
+    .define MMC5_BANKDATA_RAM $5113
+    .define MMC5_BANKDATA_8000 $5114
+    .define MMC5_BANKDATA_A000 $5115
+    .define MMC5_BANKDATA_C000 $5116
+    .define MMC5_BANKDATA_E000 $5117
+    
+    .define MMC5_BANKDATA_CHR0000 $5120
+    .define MMC5_BANKDATA_CHR0400 $5121
+    .define MMC5_BANKDATA_CHR0800 $5122
+    .define MMC5_BANKDATA_CHR0C00 $5123
+    .define MMC5_BANKDATA_CHR1000 $5124
+    .define MMC5_BANKDATA_CHR1400 $5125
+    .define MMC5_BANKDATA_CHR1800 $5126
+    .define MMC5_BANKDATA_CHR1C00 $5127
+    .define MMC5_BANKDATA_EXT $5130
+    
+    .define MMC5_IRQ_SCANLINE $5203
+    .define MMC5_IRQ_STATUS $5204
+    
+    .define MMC5_EXTRAM_MODE $5104
+    .define MMC5_NTBL_ARR $5105
+.endif ; MMC5
 
 ;register stuff
 .define dmc_sampleaddr(label) (label - $C000) / 64

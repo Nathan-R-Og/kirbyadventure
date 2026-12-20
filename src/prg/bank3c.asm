@@ -145,7 +145,7 @@ B3C_a104:
 B3C_a13d:
     jsr B3E_c082
     lda #0
-    sta MIRROR
+    sta MMC3_MIRROR
     sta kirby_camera_051E
     ldx #$56
     stx a:chr_banks

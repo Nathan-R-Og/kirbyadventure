@@ -226,8 +226,8 @@ B1D_8112:
     lda B1D_8a05, x
     sta music_upper_prg
     sta upper_prg
-    sty BANKSELECT
-    sta BANKDATA
+    sty MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     ldy #$00
     lda (ptr1), y
     sta UNK_1

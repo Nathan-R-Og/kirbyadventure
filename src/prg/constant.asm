@@ -13,7 +13,13 @@ B3E_C000:
     sta DMC_FREQ
     lda #$40
     sta FRAME_COUNTER
-    sta IRQDISABLE
+    .if MMC5
+        ; IRQ should be disabled at reset on MMC5
+        ; but it cant hurt
+        lsr MMC5_IRQ_STATUS
+    .else ; MMC3
+        sta MMC3_IRQDISABLE
+    .endif
     lda PPUSTATUS
     lda #$10
     sta soft_reset_timer
@@ -42,8 +48,13 @@ B3E_c03c:
     txs
     lda #$80
     sta ram_BANKSELECT
-    lda #$80
-    sta PRGRAMPROTECT
+    .if MMC5
+        lda #%00000010
+        jsr UnusedHijack1_SetPRGRAMPROTECT
+    .else ; MMC3
+        lda #$80
+        sta MMC3_PRGRAMPROTECT
+    .endif
     jsr LongCall
 	_is_faraddr $18a000
     jmp B3F_e3e4
@@ -535,7 +546,11 @@ NMI:
     lda ram_PPUMASK
     and screen_on
     sta PPUMASK
-    sta IRQDISABLE
+    .if MMC5
+        lsr MMC5_IRQ_STATUS
+    .else ; MMC3
+        sta MMC3_IRQDISABLE
+    .endif
     beq B3E_c378
     lda $603d
     and #$01
@@ -571,7 +586,7 @@ B3E_c393:
     sta soft_reset_timer
 B3E_c397:
     lda ram_BANKSELECT
-    sta BANKSELECT
+    sta MMC3_BANKSELECT
     pla
     tay
     pla
@@ -635,18 +650,18 @@ B3E_c406:
     txa
     ora #$80
     sta ram_BANKSELECT
-    sta BANKSELECT
+    sta MMC3_BANKSELECT
     lda chr_banks,x
-    sta BANKDATA
+    sta MMC3_BANKDATA
     dex
     bne B3E_c406
     lda $01a5
     bne B3E_c427
     lda #$80
     sta ram_BANKSELECT
-    sta BANKSELECT
+    sta MMC3_BANKSELECT
     lda chr_banks
-    sta BANKDATA
+    sta MMC3_BANKDATA
 B3E_c427:
     pla
     sta ram_BANKSELECT
@@ -658,8 +673,8 @@ B3E_c42f:
     lda #$01
 B3E_c431:
     sta nametable_mirroring
-    sta MIRROR
-    sta MIRROR
+    sta MMC3_MIRROR
+    sta MMC3_MIRROR
     rts
 
 
@@ -1296,7 +1311,11 @@ B3E_cace:
 .byte $CB,$CB,$CB,$CA,$CB,$CB
 B3E_caf0:
     sty $0181
-    sta IRQDISABLE
+.if MMC5
+    lsr MMC5_IRQ_STATUS
+.else ; MMC3
+    sta MMC3_IRQDISABLE
+.endif
     rts
 
 
@@ -1357,9 +1376,16 @@ SetIrqHandler:
     sty irq_code_pointer
     stx irq_code_pointer+1
 	SetIrqHandler_inargs:
-    sta IRQLATCH
-    sta IRQRELOAD
-    sta IRQENABLE
+.if MMC5
+    sta MMC5_IRQ_SCANLINE
+    lda #%10000000
+    sta MMC5_IRQ_STATUS
+    nop ; padding
+.else ; MMC3
+    sta MMC3_IRQLATCH
+    sta MMC3_IRQRELOAD
+    sta MMC3_IRQENABLE
+.endif
     cli
     rts
 
@@ -3286,25 +3312,43 @@ OBJ_EndTick:
     rts
 
 LowerBankswitch:
+.if MMC5
+    ora #$80
+    sta lower_prg
+    sta MMC5_BANKDATA_8000
+    rts
+    ; padding
+    PadNOP 6
+.else ; MMC3 (14 b)
     pha
     lda #$86
     sta ram_BANKSELECT
-    sta BANKSELECT
+    sta MMC3_BANKSELECT
     pla
     B3E_d790:
     sta lower_prg
-    sta BANKDATA
+    sta MMC3_BANKDATA
+.endif
     B3E_d795:
     rts
 
 UpperBankswitch:
+.if MMC5
+    ora #$80
+    sta upper_prg
+    sta MMC5_BANKDATA_A000
+    rts
+    ; padding
+    PadNOP 6
+.else ; MMC3 (14 b)
     pha
     lda #$87
     sta ram_BANKSELECT
-    sta BANKSELECT
+    sta MMC3_BANKSELECT
     pla
     sta upper_prg
-    sta BANKDATA
+    sta MMC3_BANKDATA
+.endif
     rts
 
 CallFromYA:
@@ -6688,23 +6732,44 @@ LoadBankLower:
     sta $0575
     ;BIT trick
     .byte $24
-	BankSwapLower:
+; flows into this
+BankSwapLower:
 	pha
+.if MMC5
+    pla
+    ora #$80
+    sta lower_prg
+    sta MMC5_BANKDATA_8000
+    rts
+    ; padding
+    PadNOP 4
+.else ; MMC3 (13 b)
     lda #$86
     sta ram_BANKSELECT
-    sta BANKSELECT
+    sta MMC3_BANKSELECT
     pla
     sta lower_prg
-    sta BANKDATA
+    sta MMC3_BANKDATA
+.endif
     rts
 
 B3F_f03b:
+.if MMC5
+    lda $0575
+    ora #$80
+    sta lower_prg
+    sta MMC5_BANKDATA_8000
+    rts
+    ; padding
+    PadNOP 4
+.else ; MMC3 (15 b)
     lda #$86
     sta ram_BANKSELECT
-    sta BANKSELECT
+    sta MMC3_BANKSELECT
     lda $0575
     sta lower_prg
-    sta BANKDATA
+    sta MMC3_BANKDATA
+.endif
     rts
 
 LoadBankUpper:
@@ -6713,24 +6778,46 @@ LoadBankUpper:
     sta $0576
 	;BIT trick
 	.byte $24
-	BankSwapUpper:
+; flows into this
+BankSwapUpper:
 	pha
+.if MMC5
+    pla
+    ora #$80
+    sta upper_prg
+    sta MMC5_BANKDATA_A000
+    rts
+    ; padding
+    PadNOP 4
+.else ; MMC3 (13 b)
     lda #$87
     sta ram_BANKSELECT
-    sta BANKSELECT
+    sta MMC3_BANKSELECT
     pla
     sta upper_prg
-    sta BANKDATA
+    sta MMC3_BANKDATA
+.endif
     rts
 
 B3F_f061:
+.if MMC5
+    lda $0576
+    ora #$80
+    sta upper_prg
+    sta MMC5_BANKDATA_A000
+    rts
+    ; padding
+    PadNOP 4
+.else ; MMC3 (15 b)
     lda #$87
     sta ram_BANKSELECT
-    sta BANKSELECT
+    sta MMC3_BANKSELECT
     lda $0576
     sta upper_prg
-    sta BANKDATA
+    sta MMC3_BANKDATA
+.endif
     rts
+
 B3F_f071:
     and #$f0
     sta UNK_ED+6
@@ -7708,22 +7795,40 @@ B3F_f7f6:
     jsr Decompress
     lda #$38
     jmp BankSwapUpper
+
+; probably do music effect
 B3F_f804:
+.if MMC5
+    lda lower_prg
+    pha
+    lda #($1d|$80)
+    sta lower_prg
+    sta MMC5_BANKDATA_8000
+    jsr $8000
+    pla
+    ora #$80
+    sta lower_prg
+    sta MMC5_BANKDATA_8000
+    rts
+    ; padding
+    PadNOP 11
+.else ; MMC3 (33 b)
     lda lower_prg
     pha
     ldx #$86
     stx ram_BANKSELECT
     lda #$1d
     sta lower_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     jsr $8000
     ldx #$86
     stx ram_BANKSELECT
     pla
     sta lower_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
+.endif
     rts
 
 PlaySoundEffect:
@@ -7736,20 +7841,36 @@ PlaySoundEffect:
     pha
     lda lower_prg
     pha
+.if MMC5
+    lda #($1d|$80)
+    sta lower_prg
+    sta MMC5_BANKDATA_8000
+    lda tmp0
+    jsr $8028
+    pla
+    ora #$80
+    sta lower_prg
+    sta MMC5_BANKDATA_8000
+    jmp @end
+    ; padding
+    PadNOP 10
+    @end:
+.else ; MMC3 (33 b)
     ldx #$86
     stx ram_BANKSELECT
     lda #$1d
     sta lower_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     lda tmp0
     jsr $8028
     ldx #$86
     stx ram_BANKSELECT
     pla
     sta lower_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
+.endif
     pla
     tay
     pla
@@ -7761,6 +7882,8 @@ B3F_f859:
     bit $05fb
     bvc B3F_f862
     rts
+
+; probably play music
 B3F_f862:
     sta tmp0
     txa
@@ -7771,119 +7894,200 @@ B3F_f862:
     pha
     lda upper_prg
     pha
+.if MMC5
+    lda #.BANK(Music_Play)|$80
+    sta lower_prg
+    sta MMC5_BANKDATA_8000
+    lda tmp0
+    jsr Music_Play
+    pla
+    ora #$80
+    sta upper_prg
+    sta MMC5_BANKDATA_A000
+    pla
+    ora #$80
+    sta lower_prg
+    sta MMC5_BANKDATA_8000
+    jmp @end
+    ; padding
+    PadNOP 13
+    @end:
+.else ; MMC3 (44 b)
     ldx #$86
     stx ram_BANKSELECT
     lda #.BANK(Music_Play)
     sta lower_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     lda tmp0
     jsr Music_Play
     ldx #$87
     stx ram_BANKSELECT
     pla
     sta upper_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     ldx #$86
     stx ram_BANKSELECT
     pla
     sta lower_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
+.endif
     pla
     tay
     pla
     tax
     rts
+
+; Sound driver tick
 B3F_f8a0:
     lda ram_BANKSELECT
     pha
     lda lower_prg
     pha
+.if MMC5
+    DuplicateSoundDriverTickJumpsHere:
+    lda #($1d|$80)
+    sta lower_prg
+    sta MMC5_BANKDATA_8000
+    lda upper_prg
+    pha
+    lda $0600
+    ora #$80
+    sta upper_prg
+    sta MMC5_BANKDATA_A000
+    jsr $8153
+    pla
+    ora #$80
+    sta upper_prg
+    sta MMC5_BANKDATA_A000
+    pla
+    ora #$80
+    sta lower_prg
+    sta MMC5_BANKDATA_8000
+    pla
+    sta ram_BANKSELECT
+    rts
+    ; padding
+    PadNOP 21
+.else ; MMC3 (64 b)
     ldx #$86
     stx ram_BANKSELECT
     lda #$1d
     sta lower_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     lda upper_prg
     pha
     ldx #$87
     stx ram_BANKSELECT
     lda $0600
     sta upper_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     jsr $8153
     ldx #$87
     stx ram_BANKSELECT
     pla
     sta upper_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     ldx #$86
     stx ram_BANKSELECT
     pla
     sta lower_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     pla
     sta ram_BANKSELECT
+.endif
     rts
+
+; ??? bro they were juyst typing shit at HAL
+B3F_f8e7:
     tax
     rts
+
+; Duplicate of sound driver tick??
+; Maybe unused?
+B3F_f8e9:
     lda ram_BANKSELECT
     pha
     lda lower_prg
     pha
+.if MMC5
+    jmp DuplicateSoundDriverTickJumpsHere ; 3
+    ; space to put new stuff
+    UnusedHijack1_SetPRGRAMPROTECT:       ; 8
+        sta MMC5_PRGRAMPROTECT
+        lsr
+        sta MMC5_PRGRAMPROTECT+1
+        rts
+    PadNOP 64-3-8
+    ; just dont go over 64 bytes
+.else ; MMC3 (64 b)
     ldx #$86
     stx ram_BANKSELECT
     lda #$1d
     sta lower_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     lda upper_prg
     pha
     ldx #$87
     stx ram_BANKSELECT
     lda $0600
     sta upper_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     jsr $8153
     ldx #$87
     stx ram_BANKSELECT
     pla
     sta upper_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     ldx #$86
     stx ram_BANKSELECT
     pla
     sta lower_prg
-    stx BANKSELECT
-    sta BANKDATA
+    stx MMC3_BANKSELECT
+    sta MMC3_BANKDATA
     pla
     sta ram_BANKSELECT
+.endif
     rts
 
-B3F_f930:
-.byte $A9,$EE,$E2,$79,$AD,$F6,$E3,$F7
-.byte $6E,$D7,$AA,$AA,$EA,$E6,$AA,$AE
-.byte $EA,$98,$48,$A0,$09
+B3F_f930: ; Seemingly unused?
+    .byte $A9,$EE,$E2,$79,$AD,$F6,$E3,$F7
+    .byte $6E,$D7,$AA,$AA,$EA,$E6,$AA,$AE
 
+B3F_f940: ; used in IRQ
+    nop
+    tya
+    pha
+    ldy #$09
 B3F_f945:
   	dey
     bne B3F_f945
-    lda #$85
-    sta BANKSELECT
+.if MMC5
     lda status_bar_text_chr
-    sta BANKDATA
-    lda #$84
-    sta BANKSELECT
+    sta MMC5_BANKDATA_CHR0C00
     lda status_bar_background_chr
-    sta BANKDATA
+    sta MMC5_BANKDATA_CHR0800
+    ; padding
+    PadNOP 10
+.else ; MMC3 (20 b)
+    lda #$85
+    sta MMC3_BANKSELECT
+    lda status_bar_text_chr
+    sta MMC3_BANKDATA
+    lda #$84
+    sta MMC3_BANKSELECT
+    lda status_bar_background_chr
+    sta MMC3_BANKDATA
+.endif
     ldy #$0a
     lda #$c0
     sty PPUADDR
@@ -7891,14 +8095,23 @@ B3F_f945:
     lda #$00
     sta PPUSCROLL
     sta PPUSCROLL
-    lda #$82
-    sta BANKSELECT
+.if MMC5
     lda status_bar_health_chr
-    sta BANKDATA
-    lda #$83
-    sta BANKSELECT
+    sta MMC5_BANKDATA_CHR0000
     lda status_bar_copy_chr
-    sta BANKDATA
+    sta MMC5_BANKDATA_CHR0400
+    ; padding
+    PadNOP 10
+.else ; MMC3 (20 b)
+    lda #$82
+    sta MMC3_BANKSELECT
+    lda status_bar_health_chr
+    sta MMC3_BANKDATA
+    lda #$83
+    sta MMC3_BANKSELECT
+    lda status_bar_copy_chr
+    sta MMC3_BANKDATA
+.endif
     lda $058a
     bne B3F_f9e4
     lda kirby_health
@@ -8142,8 +8355,13 @@ B3F_fb22:
     pla
     tay
 B3F_fb24:
+.if MMC5
+    ; dont think mmc5 has an equivalent to needing to do this
+    PadNOP 5
+.else ; MMC3 (5 b)
     lda ram_BANKSELECT
-    sta BANKSELECT
+    sta MMC3_BANKSELECT
+.endif
     pla
     rti
 
@@ -8166,30 +8384,51 @@ B3F_fb48:
     sta PPUADDR
     sta PPUSCROLL
     sta PPUSCROLL
-    lda #$82
-    sta BANKSELECT
+.if MMC5
     lda #$dd
-    sta BANKDATA
-    lda #$83
-    sta BANKSELECT
+    sta MMC5_BANKDATA_CHR0000
     lda #$de
-    sta BANKDATA
+    sta MMC5_BANKDATA_CHR0400
+    lda #$dc
+    sta MMC5_BANKDATA_CHR0800
+    lda #$dc
+    sta MMC5_BANKDATA_CHR0C00
+    ; padding
+    PadNOP 20
+.else ; MMC3 (40 b)
+    lda #$82
+    sta MMC3_BANKSELECT
+    lda #$dd
+    sta MMC3_BANKDATA
+    lda #$83
+    sta MMC3_BANKSELECT
+    lda #$de
+    sta MMC3_BANKDATA
     lda #$84
-    sta BANKSELECT
+    sta MMC3_BANKSELECT
     lda #$dc
-    sta BANKDATA
+    sta MMC3_BANKDATA
     lda #$85
-    sta BANKSELECT
+    sta MMC3_BANKSELECT
     lda #$dc
-    sta BANKDATA
+    sta MMC3_BANKDATA
+.endif
     jmp B3F_fb22
     txa
     pha
     ldx file_select_irq_line
     lda UNK_51+10,x
-    sta IRQLATCH
-    sta IRQRELOAD
-    sta IRQENABLE
+.if MMC5
+    sta MMC5_IRQ_SCANLINE
+    lda #%10000000
+    sta MMC5_IRQ_STATUS
+    ; padding
+    PadNOP 1
+.else ; MMC3 (9 b)
+    sta MMC3_IRQLATCH
+    sta MMC3_IRQRELOAD
+    sta MMC3_IRQENABLE
+.endif
     lda UNK_51+15,x
     sta PPUSCROLL
     sta PPUSCROLL
@@ -8225,22 +8464,35 @@ B3F_fbc4:
     sta PPUADDR
     sta PPUSCROLL
     sta PPUSCROLL
-    lda #$82
-    sta BANKSELECT
+.if MMC5
     lda #$da
-    sta BANKDATA
-    lda #$83
-    sta BANKSELECT
+    sta MMC5_BANKDATA_CHR0000
     lda #$db
-    sta BANKDATA
-    lda #$84
-    sta BANKSELECT
+    sta MMC5_BANKDATA_CHR0400
     lda #$3f
-    sta BANKDATA
-    lda #$85
-    sta BANKSELECT
+    sta MMC5_BANKDATA_CHR0800
     lda #$da
-    sta BANKDATA
+    sta MMC5_BANKDATA_CHR0C00
+    ; padding
+    PadNOP 10
+.else ; MMC3
+    lda #$82
+    sta MMC3_BANKSELECT
+    lda #$da
+    sta MMC3_BANKDATA
+    lda #$83
+    sta MMC3_BANKSELECT
+    lda #$db
+    sta MMC3_BANKDATA
+    lda #$84
+    sta MMC3_BANKSELECT
+    lda #$3f
+    sta MMC3_BANKDATA
+    lda #$85
+    sta MMC3_BANKSELECT
+    lda #$da
+    sta MMC3_BANKDATA
+.endif
     jmp B3F_fb22
 
 B3F_fc00:
@@ -8380,9 +8632,16 @@ snare_End:
 Reset:
     sei
 
-    ;set bank 0
-    lda #0
-    sta BANKSELECT
+    ;init mapper
+    .if MMC5
+        ; we dont need to init PRG mode since it defaults to 3 on reset
+        ; that's good since our instructions here are the same size as the mmc3 code
+        lda #3
+        sta MMC5_CHRMODE
+    .else ; MMC3
+        lda #0 ; R0, PRG-ROM mode 0, CHR A12 inversion mode 0
+        sta MMC3_BANKSELECT
+    .endif
 
     jmp B3E_C000
 

@@ -19,6 +19,12 @@
     .endrep
 .endmacro
 
+.macro PadNOP n
+    .repeat n
+    nop
+    .endrep
+.endmacro
+
 .macro STATE_TRANSITION_IF check, state
 .local skip
     jsr check
