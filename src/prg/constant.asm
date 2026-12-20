@@ -546,11 +546,11 @@ NMI:
     lda ram_PPUMASK
     and screen_on
     sta PPUMASK
-    .if MMC5
-        lsr MMC5_IRQ_STATUS
-    .else ; MMC3
-        sta MMC3_IRQDISABLE
-    .endif
+.if MMC5
+    lsr MMC5_IRQ_STATUS
+.else ; MMC3
+    sta MMC3_IRQDISABLE
+.endif
     beq B3E_c378
     lda $603d
     and #$01
@@ -1380,7 +1380,8 @@ SetIrqHandler:
     sta MMC5_IRQ_SCANLINE
     lda #%10000000
     sta MMC5_IRQ_STATUS
-    nop ; padding
+    ; padding
+    PadNOP 1
 .else ; MMC3
     sta MMC3_IRQLATCH
     sta MMC3_IRQRELOAD
@@ -8024,15 +8025,38 @@ B3F_f8e9:
         lsr
         sta MMC5_PRGRAMPROTECT+1
         rts
-    UnusedHijack2_SetNametableMirroring:  ; 7
+    UnusedHijack2_SetNametableMirroring:  ; 10
         and #1
         tax
         lda @MirroringModeLUT,x
+        sta MMC5_NTBL_ARR
         rts
     @MirroringModeLUT:                    ; 2
         .byte $44
         .byte $50
-    PadNOP 64-3-8-7-2
+    UnusedHijack3_MMC5Init:               ; 38
+        ; set modes
+        lda #3
+        sta MMC5_PRGMODE
+        sta MMC5_CHRMODE
+        ; set the last two banks to mimic MMC3 16K constant
+        lda #$BE ; FE for expanded
+        sta MMC5_BANKDATA_C000
+        lda #$BF ; FF for expanded
+        sta MMC5_BANKDATA_E000
+        ; Disable RAM protect
+        lda #2
+        sta MMC5_PRGRAMPROTECT
+        lsr
+        sta MMC5_PRGRAMPROTECT+1
+        ; Set NT arrangement
+        lda #$50
+        sta MMC5_NTBL_ARR
+        ; Set PRG-RAM
+        lda #0
+        sta MMC5_BANKDATA_RAM
+        rts
+    PadNOP (64-3-8-10-2-38)
     ; just dont go over 64 bytes
 .else ; MMC3 (64 b)
     ldx #$86
@@ -8482,7 +8506,7 @@ B3F_fbc4:
     lda #$da
     sta MMC5_BANKDATA_CHR0C00
     ; padding
-    PadNOP 10
+    PadNOP 20
 .else ; MMC3
     lda #$82
     sta MMC3_BANKSELECT
@@ -8642,11 +8666,10 @@ Reset:
 
     ;init mapper
     .if MMC5
-        ; we dont need to init PRG mode since it defaults to 3 on reset
-        ; that's good since our instructions here are the same size as the mmc3 code
-        lda #3
-        sta MMC5_CHRMODE
-    .else ; MMC3
+        jsr UnusedHijack3_MMC5Init
+        ; padding
+        PadNOP 2
+    .else ; MMC3 (5)
         lda #0 ; R0, PRG-ROM mode 0, CHR A12 inversion mode 0
         sta MMC3_BANKSELECT
     .endif
