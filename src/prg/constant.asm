@@ -602,6 +602,7 @@ B3E_c397:
     tax
     pla
     rti
+
 B3E_c3a2:
 	.byte $03,$02
 B3E_c3a4:
@@ -8432,7 +8433,10 @@ B3F_fb22:
 B3F_fb24:
 .if MMC5
     ; dont think mmc5 has an equivalent to needing to do this
-    PadNOP 5
+    ; however, we do need to disable IRQ to prevent it reoccurring, so do that now
+    lsr MMC5_IRQ_STATUS
+    ; padding
+    PadNOP 2
 .else ; MMC3 (5 b)
     lda ram_BANKSELECT
     sta MMC3_BANKSELECT
