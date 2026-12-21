@@ -11,7 +11,22 @@
 .define PAD_RIGHT 1 << 0
 
 ;NES registers
-.define PPUCTRL $2000
+.if MMC5
+    ; This is a temporary workaround for MMC5 shenanigans:
+    ; When the MMC5 detects 8x16 sprite mode being enabled,
+    ; it separates CHR windows for BG and sprites, requiring
+    ; some extra work to make code edits to account for this.
+    ; However it only detects writes to $2000 for this even though
+    ; the PPU registers are mirrored every 8 bytes through $3FFF.
+    ; So if we just write to a mirror instead, we don't have to
+    ; account for this feature.
+    ; 
+    ; We probably SHOULD do it properly cause that is awesome,
+    ; so again consider this a temporary workaround.
+    .define PPUCTRL $2008
+.else ; MMC3
+    .define PPUCTRL $2000
+.endif
 ;76543210
 ;--------
 ;VPHBSINN
