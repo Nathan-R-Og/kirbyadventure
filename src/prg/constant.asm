@@ -662,13 +662,11 @@ B3E_c401:
     txa
     lda chr_banks+1,x
     sta MMC5_BANKDATA_CHR0000-1,x
+    sta MMC5_BANKDATA_CHR00001000-1,x
     dex
     bne @B3E_c406
     ; Mimic setting the 2K banks
-    ldx chr_banks+1
-    stx MMC5_BANKDATA_CHR1800
-    inx
-    stx MMC5_BANKDATA_CHR1C00
+    jsr UnusedHijack4_CHRBankSetFreeUpSomeSpace
     lda $01a5
     bne @B3E_c427
     ldx chr_banks
@@ -676,7 +674,7 @@ B3E_c401:
     inx
     stx MMC5_BANKDATA_CHR1400
     ; padding
-    PadNOP 1
+    PadNOP 4
 @B3E_c427:
 .else ; MMC3 (36)
     ; set R5 through R1 (4x1K and a 2K bank)
@@ -7991,7 +7989,6 @@ B3F_f8a0:
     lda lower_prg
     pha
 .if MMC5
-    DuplicateSoundDriverTickJumpsHere:
     lda #($1d|$80)
     sta lower_prg
     sta MMC5_BANKDATA_8000
@@ -8056,31 +8053,27 @@ B3F_f8e7:
 ; Duplicate of sound driver tick??
 ; Maybe unused?
 B3F_f8e9:
-    lda ram_BANKSELECT
-    pha
-    lda lower_prg
-    pha
 .if MMC5
-    jmp DuplicateSoundDriverTickJumpsHere ; 3
+    jmp B3F_f8a0 ; 3
     ; space to put new stuff
-    UnusedHijack1_SetPRGRAMPROTECT:       ; 8
+    UnusedHijack1_SetPRGRAMPROTECT:          ; 8
         sta MMC5_PRGRAMPROTECT
         lsr
         sta MMC5_PRGRAMPROTECT+1
         rts
-    UnusedHijack2_SetNametableMirroring:  ; 10
+    UnusedHijack2_SetNametableMirroring:     ; 10
         and #1
         tax
         lda @MirroringModeLUT,x
         sta MMC5_NTBL_ARR
         rts
-    @MirroringModeLUT:                    ; 2
+    @MirroringModeLUT:                       ; 2
         .byte $44
         .byte $50
-    UnusedHijack3_MMC5Init:               ; 38
+    UnusedHijack3_MMC5Init:                  ; 35
         ; set modes
         lda #3
-        sta MMC5_PRGMODE
+        ;sta MMC5_PRGMODE ; default w reset detection
         sta MMC5_CHRMODE
         ; set the last two banks to mimic MMC3 16K constant
         lda #$BE ; FE for expanded
@@ -8096,12 +8089,23 @@ B3F_f8e9:
         lda #$50
         sta MMC5_NTBL_ARR
         ; Set PRG-RAM
+        ; (necessary?)
         lda #0
         sta MMC5_BANKDATA_RAM
         rts
-    PadNOP (64-3-8-10-2-38)
-    ; just dont go over 64 bytes
-.else ; MMC3 (64 b)
+    UnusedHijack4_CHRBankSetFreeUpSomeSpace: ; 10
+        ldx chr_banks+1
+        stx MMC5_BANKDATA_CHR1800
+        inx
+        stx MMC5_BANKDATA_CHR1C00
+        rts
+    PadNOP (70-3-8-10-2-35-10)
+    ; dont go over 70 bytes
+.else ; MMC3 (70 b)
+    lda ram_BANKSELECT
+    pha
+    lda lower_prg
+    pha
     ldx #$86
     stx ram_BANKSELECT
     lda #$1d
@@ -8149,9 +8153,9 @@ B3F_f945:
     bne B3F_f945
 .if MMC5
     lda status_bar_text_chr
-    sta MMC5_BANKDATA_CHR0C00
+    sta MMC5_BANKDATA_CHR0C001C00
     lda status_bar_background_chr
-    sta MMC5_BANKDATA_CHR0800
+    sta MMC5_BANKDATA_CHR08001800
     ; padding
     PadNOP 10
 .else ; MMC3 (20 b)
@@ -8173,9 +8177,9 @@ B3F_f945:
     sta PPUSCROLL
 .if MMC5
     lda status_bar_health_chr
-    sta MMC5_BANKDATA_CHR0000
+    sta MMC5_BANKDATA_CHR00001000
     lda status_bar_copy_chr
-    sta MMC5_BANKDATA_CHR0400
+    sta MMC5_BANKDATA_CHR04001400
     ; padding
     PadNOP 10
 .else ; MMC3 (20 b)
@@ -8466,13 +8470,13 @@ B3F_fb48:
     sta PPUSCROLL
 .if MMC5
     lda #$dd
-    sta MMC5_BANKDATA_CHR0000
+    sta MMC5_BANKDATA_CHR00001000
     lda #$de
-    sta MMC5_BANKDATA_CHR0400
+    sta MMC5_BANKDATA_CHR04001400
     lda #$dc
-    sta MMC5_BANKDATA_CHR0800
+    sta MMC5_BANKDATA_CHR08001800
     lda #$dc
-    sta MMC5_BANKDATA_CHR0C00
+    sta MMC5_BANKDATA_CHR0C001C00
     ; padding
     PadNOP 20
 .else ; MMC3 (40 b)
@@ -8546,13 +8550,13 @@ B3F_fbc4:
     sta PPUSCROLL
 .if MMC5
     lda #$da
-    sta MMC5_BANKDATA_CHR0000
+    sta MMC5_BANKDATA_CHR00001000
     lda #$db
-    sta MMC5_BANKDATA_CHR0400
+    sta MMC5_BANKDATA_CHR04001400
     lda #$3f
-    sta MMC5_BANKDATA_CHR0800
+    sta MMC5_BANKDATA_CHR08001800
     lda #$da
-    sta MMC5_BANKDATA_CHR0C00
+    sta MMC5_BANKDATA_CHR0C001C00
     ; padding
     PadNOP 20
 .else ; MMC3

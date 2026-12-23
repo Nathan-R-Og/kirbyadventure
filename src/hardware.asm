@@ -23,7 +23,7 @@
     ; 
     ; We probably SHOULD do it properly cause that is awesome,
     ; so again consider this a temporary workaround.
-    .define PPUCTRL $2008
+    .define PPUCTRL $2000
 .else ; MMC3
     .define PPUCTRL $2000
 .endif
@@ -113,6 +113,10 @@
     .define MMC5_BANKDATA_CHR1400 $5125
     .define MMC5_BANKDATA_CHR1800 $5126
     .define MMC5_BANKDATA_CHR1C00 $5127
+    .define MMC5_BANKDATA_CHR00001000 $5128
+    .define MMC5_BANKDATA_CHR04001400 $5129
+    .define MMC5_BANKDATA_CHR08001800 $512A
+    .define MMC5_BANKDATA_CHR0C001C00 $512B
     .define MMC5_BANKDATA_EXT $5130
     
     .define MMC5_IRQ_SCANLINE $5203
