@@ -7895,9 +7895,9 @@ PlaySoundEffect:
     sta MMC5_BANKDATA_8000
     jmp @end
     ; padding
-    PadNOP 10
+    PadNOP 9
     @end:
-.else ; MMC3 (33 b)
+.else ; MMC3 (32 b)
     ldx #$86
     stx ram_BANKSELECT
     lda #$1d
@@ -7936,7 +7936,7 @@ B3F_f862:
     pha
     lda upper_prg
     pha
-.if MMC5
+.if MMC5 ; 31
     lda #.BANK(Music_Play)|$80
     sta lower_prg
     sta MMC5_BANKDATA_8000
@@ -7952,9 +7952,9 @@ B3F_f862:
     sta MMC5_BANKDATA_8000
     jmp @end
     ; padding
-    PadNOP 13
+    PadNOP 14
     @end:
-.else ; MMC3 (44 b)
+.else ; MMC3 (45 b)
     ldx #$86
     stx ram_BANKSELECT
     lda #.BANK(Music_Play)
